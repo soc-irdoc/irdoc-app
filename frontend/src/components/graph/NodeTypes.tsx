@@ -11,9 +11,9 @@ import { NODE_TYPE_ICONS, IOC_STATUS_COLORS, ASSET_STATUS_COLORS } from '@/types
 const ENTRY_TYPE_COLORS: Record<string, string> = {
   detection:   'var(--red)',
   containment: 'var(--yellow)',
-  evidence:    '#8b5cf6',
-  analysis:    'var(--accent)',
-  comms:       '#06b6d4',
+  evidence:    'var(--purple)',
+  analysis:    'var(--blue)',
+  comms:       'var(--green)',
   note:        'var(--text-muted)',
 }
 
@@ -38,25 +38,25 @@ function BaseNode({
     <div
       style={{
         background: 'var(--bg-surface)',
-        border: `2px solid ${selected ? 'var(--accent)' : color}`,
-        borderRadius: 10,
-        padding: '10px 14px',
+        border: `1px solid ${selected ? 'var(--accent)' : `color-mix(in srgb, ${color} 55%, var(--border))`}`,
+        borderRadius: 'var(--radius-control)',
+        padding: '8px 12px',
         minWidth: 140,
-        maxWidth: 200,
-        boxShadow: selected ? `0 0 0 3px var(--accent-dim)` : '0 2px 8px rgba(0,0,0,0.4)',
+        maxWidth: 220,
+        boxShadow: selected ? '0 0 0 3px var(--accent-dim)' : 'none',
         cursor: 'pointer',
-        transition: 'border-color 0.15s, box-shadow 0.15s',
+        transition: 'border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease)',
       }}
     >
       <Handle type="target" position={Position.Top} style={{ background: color }} />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Icon size={20} aria-hidden="true" style={{ flexShrink: 0, color }} />
+        <Icon size={16} aria-hidden="true" style={{ flexShrink: 0, color }} />
         <div style={{ flex: 1, overflow: 'hidden' }}>
           <p
             style={{
-              fontSize: 11,
-              fontWeight: 600,
+              fontSize: 12,
+              fontWeight: 500,
               color: 'var(--text-primary)',
               fontFamily: 'var(--font-mono)',
               overflow: 'hidden',
@@ -67,18 +67,19 @@ function BaseNode({
             {label}
           </p>
           {subtitle && (
-            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{subtitle}</p>
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</p>
           )}
         </div>
         {badge && (
           <span
             style={{
-              fontSize: 9,
-              fontWeight: 600,
-              padding: '1px 4px',
+              fontSize: 11,
+              fontFamily: 'var(--font-mono)',
+              fontVariantNumeric: 'tabular-nums',
+              padding: '1px 6px',
               borderRadius: 4,
-              background: color,
-              color: '#fff',
+              background: `color-mix(in srgb, ${color} 15%, transparent)`,
+              color,
               flexShrink: 0,
             }}
           >
@@ -97,7 +98,7 @@ function BaseNode({
 function IOCNodeBase({ data, selected, nodeType }: NodeProps & { nodeType: string }) {
   const d = data as unknown as GraphNodeData
   const icon = NODE_TYPE_ICONS[nodeType] ?? FaBox
-  const color = IOC_STATUS_COLORS[d.status ?? 'active'] ?? '#ef4444'
+  const color = IOC_STATUS_COLORS[d.status ?? 'active'] ?? 'var(--red)'
   const badge = d.confidence !== undefined ? `${d.confidence}%` : undefined
 
   return <BaseNode icon={icon} label={d.label} color={color} subtitle={d.status} badge={badge} selected={selected} />
@@ -117,7 +118,7 @@ export function EventNode({ data, selected }: NodeProps) {
   const d = data as unknown as GraphNodeData
   const color = ENTRY_TYPE_COLORS[d.entry_type ?? ''] ?? 'var(--text-muted)'
   const icon = NODE_TYPE_ICONS['event']
-  const subtitle = d.entry_type ? `[${d.entry_type}]` : undefined
+  const subtitle = d.entry_type
   return <BaseNode icon={icon} label={d.label} color={color} subtitle={subtitle} selected={selected} />
 }
 
@@ -129,8 +130,8 @@ export function EvidenceNode({ data, selected }: NodeProps) {
     <BaseNode
       icon={NODE_TYPE_ICONS['evidence']}
       label={d.label}
-      color="#8b5cf6"
-      subtitle={d.sha256 ? `SHA256: ${d.sha256}` : undefined}
+      color="var(--purple)"
+      subtitle={d.sha256 ? `SHA-256 ${d.sha256}` : undefined}
       selected={selected}
     />
   )
@@ -141,7 +142,7 @@ export function EvidenceNode({ data, selected }: NodeProps) {
 function AssetNodeBase({ data, selected, nodeType }: NodeProps & { nodeType: string }) {
   const d = data as unknown as GraphNodeData
   const icon = NODE_TYPE_ICONS[nodeType] ?? FaBox
-  const color = ASSET_STATUS_COLORS[d.status ?? 'suspected'] ?? '#f97316'
+  const color = ASSET_STATUS_COLORS[d.status ?? 'suspected'] ?? 'var(--yellow)'
   const badge = d.criticality as string | undefined
 
   return (

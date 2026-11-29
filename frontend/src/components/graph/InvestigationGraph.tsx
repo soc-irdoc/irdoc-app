@@ -21,6 +21,7 @@ import '@xyflow/react/dist/style.css'
 
 import { useGraph, useAddGraphEdge, useDeleteGraphEdge } from '@/hooks/useGraph'
 import { useUIStore } from '@/stores/uiStore'
+import { useThemeStore } from '@/stores/themeStore'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { EmptyState } from '@/components/common/EmptyState'
 import { NODE_TYPES } from './NodeTypes'
@@ -32,6 +33,13 @@ interface InvestigationGraphProps {
 }
 
 // ── Side Panel (node detail) ──────────────────────────────────────────────────
+
+const DETAIL_LABEL: React.CSSProperties = {
+  fontSize: 12,
+  fontWeight: 500,
+  color: 'var(--text-muted)',
+  marginBottom: 2,
+}
 
 function NodeDetailPanel({
   node,
@@ -51,22 +59,22 @@ function NodeDetailPanel({
         width: 280,
         background: 'var(--bg-surface)',
         border: '1px solid var(--border)',
-        borderRadius: 12,
+        borderRadius: 'var(--radius-card)',
         padding: 16,
         zIndex: 10,
-        boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+        boxShadow: 'var(--shadow)',
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-          Node Details
+        <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+          Node details
         </h3>
         <button className="icon-btn" onClick={onClose} aria-label="Close panel"><FaXmark size={14} aria-hidden="true" /></button>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div>
-          <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Label</p>
+          <p style={DETAIL_LABEL}>Label</p>
           <p style={{ fontSize: 12, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
             {d.label}
           </p>
@@ -74,14 +82,14 @@ function NodeDetailPanel({
 
         {d.ioc_type && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>IOC Type</p>
+            <p style={DETAIL_LABEL}>IOC type</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.ioc_type}</p>
           </div>
         )}
 
         {d.status && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Status</p>
+            <p style={DETAIL_LABEL}>Status</p>
             <span className={`chip chip-${d.status === 'active' ? 'red' : d.status === 'blocked' ? 'yellow' : d.status === 'remediated' ? 'green' : 'muted'}`}>
               {d.status}
             </span>
@@ -90,41 +98,41 @@ function NodeDetailPanel({
 
         {d.confidence !== undefined && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Confidence</p>
+            <p style={DETAIL_LABEL}>Confidence</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.confidence}%</p>
           </div>
         )}
 
         {d.entry_type && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Entry Type</p>
+            <p style={DETAIL_LABEL}>Entry type</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.entry_type}</p>
           </div>
         )}
 
         {d.occurred_at && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Occurred At</p>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{new Date(d.occurred_at).toLocaleString()}</p>
+            <p style={DETAIL_LABEL}>Occurred</p>
+            <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>{new Date(d.occurred_at).toLocaleString()}</p>
           </div>
         )}
 
         {d.sha256 && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>SHA256</p>
-            <p style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{d.sha256}</p>
+            <p style={DETAIL_LABEL}>SHA-256</p>
+            <p style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>{d.sha256}</p>
           </div>
         )}
 
         {/* Enrichment summary */}
         {d.enrichment && Object.keys(d.enrichment).length > 0 && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Enrichment</p>
+            <p style={DETAIL_LABEL}>Enrichment</p>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {Object.keys(d.enrichment)
                 .filter((k) => !k.startsWith('_'))
                 .map((k) => (
-                  <span key={k} className="chip chip-muted" style={{ fontSize: 10 }}>{k}</span>
+                  <span key={k} className="chip chip-muted">{k}</span>
                 ))}
             </div>
           </div>
@@ -137,7 +145,7 @@ function NodeDetailPanel({
             if (d.label) navigator.clipboard.writeText(d.label)
           }}
         >
-          Copy Value
+          Copy value
         </button>
       </div>
     </div>
@@ -147,6 +155,8 @@ function NodeDetailPanel({
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export default function InvestigationGraph({ incidentId }: InvestigationGraphProps) {
+  // React Flow's own controls, minimap and edges follow the app theme (were always dark)
+  const theme = useThemeStore((s) => s.theme)
   const addToast = useUIStore((s) => s.addToast)
   const { data: graphData, isLoading, refetch } = useGraph(incidentId)
   const addEdgeMutation = useAddGraphEdge(incidentId)
@@ -295,14 +305,14 @@ export default function InvestigationGraph({ incidentId }: InvestigationGraphPro
             alignItems: 'center',
           }}
         >
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
             {nodes.length} nodes · {edges.length} edges
           </span>
-          <button className="btn btn-ghost btn-sm" onClick={() => refetch()} style={{ fontSize: 11 }}>
-            <FaArrowsRotate size={10} aria-hidden="true" /> Refresh
+          <button className="btn btn-ghost btn-sm" onClick={() => refetch()}>
+            <FaArrowsRotate size={12} aria-hidden="true" /> Refresh
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={exportAsPNG} style={{ fontSize: 11 }}>
-            <FaDownload size={10} aria-hidden="true" /> Export
+          <button className="btn btn-ghost btn-sm" onClick={exportAsPNG}>
+            <FaDownload size={12} aria-hidden="true" /> Export
           </button>
         </div>
 
@@ -311,8 +321,8 @@ export default function InvestigationGraph({ incidentId }: InvestigationGraphPro
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 8,
-            padding: '4px 10px',
-            fontSize: 10,
+            padding: '4px 12px',
+            fontSize: 12,
             color: 'var(--text-muted)',
           }}
         >
@@ -331,7 +341,7 @@ export default function InvestigationGraph({ incidentId }: InvestigationGraphPro
         onEdgeDoubleClick={(_, edge) => handleDeleteEdge(edge.id)}
         fitView
         fitViewOptions={{ padding: 0.2 }}
-        colorMode="dark"
+        colorMode={theme}
         style={{ background: 'var(--bg-base)' }}
         minZoom={0.1}
         maxZoom={3}
@@ -347,10 +357,10 @@ export default function InvestigationGraph({ incidentId }: InvestigationGraphPro
         <MiniMap
           nodeColor={(node) => {
             const d = node.data as unknown as GraphNodeData
-            if (d.status) return '#ef4444'
-            if (node.type === 'event') return 'var(--accent)'
-            if (node.type === 'evidence') return '#8b5cf6'
-            return '#6b7280'
+            if (d.status) return 'var(--red)'
+            if (node.type === 'event') return 'var(--blue)'
+            if (node.type === 'evidence') return 'var(--purple)'
+            return 'var(--text-muted)'
           }}
           style={{
             background: 'var(--bg-surface)',
