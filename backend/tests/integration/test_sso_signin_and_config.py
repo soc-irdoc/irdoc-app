@@ -67,7 +67,7 @@ def _sign_in_with(monkeypatch, claims: dict):
         return {"keys": []}
 
     monkeypatch.setattr(oidc, "_fetch_jwks", fake_jwks)
-    monkeypatch.setattr(oidc.jose_jwt, "decode", lambda *a, **kw: {"nonce": "n0nce", **claims})
+    monkeypatch.setattr(oidc, "_verify_id_token", lambda *a, **kw: {"nonce": "n0nce", **claims})
 
 
 async def _callback(client):

@@ -8,9 +8,9 @@ lifetime or when the user's token_version changes.
 import re
 from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
 from httpx import AsyncClient
-from jose import jwt
 
 from app.core.config import settings
 from app.core.security import ALGORITHM, create_refresh_token
