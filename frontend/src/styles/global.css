@@ -373,6 +373,14 @@ textarea.form-input {
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
+/* IOC table rows: hover is a surface step on every cell */
+.ioc-row > td {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.ioc-row:hover > td {
+  background: var(--bg-elevated);
+}
+
 /* Task checklist rows in the incident side panel */
 .task-row {
   background: transparent;
