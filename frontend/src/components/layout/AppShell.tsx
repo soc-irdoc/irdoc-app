@@ -32,22 +32,21 @@ export function AppShell({ children }: AppShellProps) {
           <div
             role="alert"
             style={{
-              background: 'rgba(227,179,65,0.10)',
+              background: 'var(--yellow-dim)',
               borderBottom: '1px solid var(--border)',
               borderLeft: '3px solid var(--yellow)',
               color: 'var(--yellow)',
               fontSize: 12,
-              fontWeight: 600,
-              padding: '7px 16px',
+              fontWeight: 500,
+              padding: '8px 16px',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               flexShrink: 0,
-              letterSpacing: '0.01em',
             }}
           >
             <FaTriangleExclamation size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span>Real-time connection lost - reconnecting. Live updates are paused.</span>
+            <span>Real-time connection lost, reconnecting. Live updates are paused.</span>
           </div>
         )}
         {children}

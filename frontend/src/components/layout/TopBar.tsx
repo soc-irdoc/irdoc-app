@@ -48,50 +48,47 @@ function PresenceAvatars({ incidentId }: { incidentId: string }) {
   const visible = others.slice(0, 4)
   const overflow = others.length - visible.length
 
-  const COLORS = ['#f97316', '#3b82f6', '#8b5cf6', '#10b981', '#ec4899']
-
   return (
     <div
-      style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}
       title={others.map((u) => u.full_name).join(', ')}
     >
-      <span style={{ fontSize: 10, color: 'var(--text-muted)', marginRight: 4 }}>Also viewing:</span>
-      {visible.map((u, i) => (
-        <div
-          key={u.id}
-          title={u.full_name}
-          style={{
-            width: 24, height: 24, borderRadius: '50%',
-            background: COLORS[i % COLORS.length],
-            color: '#fff',
-            fontSize: 9, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-            marginLeft: i > 0 ? -6 : 0,
-            border: '2px solid var(--bg-surface)',
-            cursor: 'default',
-          }}
-        >
-          {u.avatar_initials || u.full_name.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase()}
-        </div>
-      ))}
-      {overflow > 0 && (
-        <div
-          style={{
-            width: 24, height: 24, borderRadius: '50%',
-            background: 'var(--bg-elevated)',
-            border: '2px solid var(--border)',
-            color: 'var(--text-muted)',
-            fontSize: 9, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            marginLeft: -6,
-          }}
-        >
-          +{overflow}
-        </div>
-      )}
+      {/* Live dot: someone else has this incident open right now */}
+      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', flexShrink: 0 }} />
+      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Also viewing</span>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        {visible.map((u, i) => (
+          <div
+            key={u.id}
+            title={u.full_name}
+            style={{ ...AVATAR_STYLE, marginLeft: i > 0 ? -4 : 0, boxShadow: '0 0 0 2px var(--bg-surface)', cursor: 'default' }}
+          >
+            {initialsOf(u)}
+          </div>
+        ))}
+        {overflow > 0 && (
+          <div style={{ ...AVATAR_STYLE, marginLeft: -4, boxShadow: '0 0 0 2px var(--bg-surface)', color: 'var(--text-muted)' }}>
+            +{overflow}
+          </div>
+        )}
+      </div>
     </div>
   )
+}
+
+/** Flat avatar used in the incident header (assignee, presence). */
+const AVATAR_STYLE: React.CSSProperties = {
+  width: 22, height: 22, borderRadius: '50%',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--border)',
+  color: 'var(--text-secondary)',
+  fontSize: 11, fontWeight: 500,
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  flexShrink: 0,
+}
+
+function initialsOf(u: { avatar_initials?: string | null; full_name: string }) {
+  return u.avatar_initials || u.full_name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 }
 
 export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps) {
@@ -200,7 +197,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
           height: 56,
           display: 'flex',
           alignItems: 'center',
-          padding: '0 20px',
+          padding: '0 24px 0 16px',
           gap: 12,
         }}
       >
@@ -307,16 +304,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
         {/* Assignee */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           {incident.assigned_user && (
-            <div style={{
-              width: 22, height: 22, borderRadius: '50%',
-              background: 'var(--accent)', color: '#fff',
-              fontSize: 9, fontWeight: 600,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}>
-              {incident.assigned_user.avatar_initials
-                || incident.assigned_user.full_name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()}
-            </div>
+            <div style={AVATAR_STYLE}>{initialsOf(incident.assigned_user)}</div>
           )}
           <select
             className="chip chip-muted"
@@ -326,7 +314,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
             aria-label="Change assignee"
             style={{ cursor: 'pointer', appearance: 'none', paddingRight: 6, maxWidth: 130 }}
           >
-            <option value="">- Unassigned</option>
+            <option value="">Unassigned</option>
             {orgUsers.map((u) => (
               <option key={u.id} value={u.id}>{u.full_name}</option>
             ))}
@@ -358,9 +346,10 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
               className="btn btn-ghost btn-sm"
               onClick={() => setShowDeleteModal(true)}
               title="Delete incident"
+              aria-label="Delete incident"
               style={{ padding: '4px 8px' }}
             >
-              <FaTrashCan size={16} aria-hidden="true" />
+              <FaTrashCan size={14} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -370,35 +359,44 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
       <div
         style={{
           display: 'flex',
-          gap: 0,
-          padding: '0 20px',
+          gap: 4,
+          padding: '0 16px',
           overflowX: 'auto',
         }}
       >
-        {SECTIONS.map((sec) => (
-          <button
-            key={sec.key}
-            onClick={() => onSectionChange(sec.key)}
-            style={{
-              padding: '12px 16px',
-              fontSize: 13,
-              fontWeight: 600,
-              color: activeSection === sec.key ? 'var(--accent)' : 'var(--text-muted)',
-              background: 'transparent',
-              border: 'none',
-              borderBottom: `2px solid ${activeSection === sec.key ? 'var(--accent)' : 'transparent'}`,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontFamily: 'var(--font-sans)',
-            }}
-          >
-            <sec.icon size={14} aria-hidden="true" style={{ flexShrink: 0 }} /> {sec.label}
-          </button>
-        ))}
+        {SECTIONS.map((sec) => {
+          const active = activeSection === sec.key
+          return (
+            <button
+              key={sec.key}
+              onClick={() => onSectionChange(sec.key)}
+              aria-current={active ? 'page' : undefined}
+              style={{
+                padding: '12px',
+                fontSize: 13,
+                fontWeight: 500,
+                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: `2px solid ${active ? 'var(--accent)' : 'transparent'}`,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                transition: 'color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontFamily: 'var(--font-sans)',
+              }}
+            >
+              <sec.icon
+                size={14}
+                aria-hidden="true"
+                style={{ flexShrink: 0, color: active ? 'var(--accent)' : 'var(--text-muted)' }}
+              />
+              {sec.label}
+            </button>
+          )
+        })}
       </div>
 
       <CloseIncidentModal
@@ -411,7 +409,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
         onClose={() => setShowCloseModal(false)}
       />
 
-      <Modal open={showDeleteModal} title="Delete Incident" onClose={() => setShowDeleteModal(false)}>
+      <Modal open={showDeleteModal} title="Delete incident" onClose={() => setShowDeleteModal(false)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
             Delete{' '}

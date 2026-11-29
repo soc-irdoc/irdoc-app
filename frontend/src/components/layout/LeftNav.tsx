@@ -25,14 +25,19 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 const MANAGEMENT_ITEMS: NavItem[] = [
-  { icon: FaBuilding, label: 'Org Settings', path: '/admin/org' },
+  { icon: FaBuilding, label: 'Org settings', path: '/admin/org' },
   { icon: FaHardDrive, label: 'Storage', path: '/admin/storage' },
   { icon: FaBoxArchive, label: 'Backups', path: '/admin/backups' },
-  { icon: FaClipboardList, label: 'Incident Templates', path: '/admin/templates' },
-  { icon: FaFileLines, label: 'Report Templates', path: '/report-templates' },
+  { icon: FaClipboardList, label: 'Incident templates', path: '/admin/templates' },
+  { icon: FaFileLines, label: 'Report templates', path: '/report-templates' },
   { icon: FaPlug, label: 'Integrations', path: '/admin/integrations' },
-  { icon: FaScroll, label: 'Audit Log', path: '/admin/audit' },
+  { icon: FaScroll, label: 'Audit log', path: '/admin/audit' },
 ]
+
+/** Nav rows: 36 tall with 2 between them, icons in one 16px column. */
+const ROW_HEIGHT = 36
+const NAV_WIDTH = 232
+const NAV_WIDTH_COLLAPSED = 60
 
 function NavButton({
   icon: NavIcon,
@@ -52,38 +57,37 @@ function NavButton({
       onClick={onClick}
       aria-label={label}
       title={collapsed ? label : undefined}
+      aria-current={active ? 'page' : undefined}
+      className="nav-row"
+      data-active={active}
       style={{
         width: '100%',
-        height: 42,
-        borderRadius: 10,
+        height: ROW_HEIGHT,
+        borderRadius: 'var(--radius-control)',
         border: 'none',
-        background: active ? 'var(--accent-dim)' : 'transparent',
         color: active ? 'var(--accent)' : 'var(--text-muted)',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'flex-start',
-        gap: 10,
-        fontSize: 18,
+        gap: 12,
         padding: '0 12px',
-        transition: 'background 0.15s, color 0.15s, box-shadow 0.15s',
         position: 'relative',
         flexShrink: 0,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
-        boxShadow: active && !collapsed ? 'inset 2px 0 0 var(--accent)' : 'none',
       }}
     >
-      <NavIcon size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+      <NavIcon size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
       <span style={{
         fontSize: 13,
         fontFamily: 'var(--font-sans)',
-        fontWeight: 600,
-        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+        fontWeight: 500,
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         opacity: collapsed ? 0 : 1,
-        transition: 'opacity 0.12s',
+        transition: 'opacity var(--dur-fast) var(--ease)',
       }}>
         {label}
       </span>
@@ -108,7 +112,7 @@ export function LeftNav() {
     localStorage.setItem('nav-collapsed', String(next))
   }
 
-  const navWidth = collapsed ? 60 : 210
+  const navWidth = collapsed ? NAV_WIDTH_COLLAPSED : NAV_WIDTH
 
   return (
     <nav
@@ -116,15 +120,14 @@ export function LeftNav() {
         width: navWidth,
         background: 'var(--bg-surface)',
         borderRight: '1px solid var(--border)',
-        boxShadow: '2px 0 12px rgba(0,0,0,0.3)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'stretch',
         padding: '16px 8px',
-        gap: 4,
+        gap: 2,
         flexShrink: 0,
         zIndex: 100,
-        transition: 'width 0.25s ease',
+        transition: 'width var(--dur-base) var(--ease)',
         overflow: 'hidden',
       }}
     >
@@ -133,12 +136,14 @@ export function LeftNav() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'flex-start',
-        gap: 10,
+        gap: 12,
         flexShrink: 0,
-        padding: '0 2px',
+        height: 40,
+        padding: '0 4px',
+        marginBottom: 16,
       }}>
         <BrandLogo
-          size={70}
+          size={36}
           title="IRDoc"
           onClick={() => navigate('/overview')}
           style={{ cursor: 'pointer' }}
@@ -148,9 +153,8 @@ export function LeftNav() {
           <span style={{
             fontFamily: 'var(--font-sans)',
             fontWeight: 600,
-            fontSize: 15,
+            fontSize: 16,
             color: 'var(--text-primary)',
-            letterSpacing: '-0.3px',
           }}>
             IRDoc
           </span>
@@ -162,37 +166,35 @@ export function LeftNav() {
         onClick={toggleCollapsed}
         aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
         title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+        className="nav-row"
         style={{
           width: '100%',
-          height: 42,
-          borderRadius: 10,
+          height: ROW_HEIGHT,
+          borderRadius: 'var(--radius-control)',
           border: 'none',
-          background: 'transparent',
           color: 'var(--text-muted)',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-start',
-          gap: 10,
+          gap: 12,
           padding: '0 12px',
-          fontSize: 18,
           flexShrink: 0,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
-          borderBottom: '1px solid var(--border)',
-          marginBottom: 4,
+          marginBottom: 8,
         }}
       >
         {collapsed
-          ? <FaBars size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
-          : <FaAnglesLeft size={17} aria-hidden="true" style={{ flexShrink: 0 }} />}
+          ? <FaBars size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+          : <FaAnglesLeft size={16} aria-hidden="true" style={{ flexShrink: 0 }} />}
         <span style={{
           fontSize: 13,
           fontFamily: 'var(--font-sans)',
-          fontWeight: 600,
+          fontWeight: 500,
           color: 'var(--text-muted)',
           opacity: collapsed ? 0 : 1,
-          transition: 'opacity 0.12s',
+          transition: 'opacity var(--dur-fast) var(--ease)',
         }}>
           Collapse
         </span>
@@ -214,21 +216,16 @@ export function LeftNav() {
       {user?.role === 'admin' && (
         <>
           <div style={{
-            margin: collapsed ? '8px 0 4px' : '10px 4px 4px',
-            borderTop: '1px solid var(--border)',
-            paddingTop: collapsed ? 0 : 8,
+            margin: collapsed ? '16px 8px 8px' : '24px 12px 8px',
+            borderTop: collapsed ? '1px solid var(--border)' : 'none',
           }}>
             {!collapsed && (
               <span style={{
-                fontSize: 10,
-                fontWeight: 600,
-                letterSpacing: '0.08em',
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
                 fontFamily: 'var(--font-sans)',
-                textTransform: 'uppercase',
-                padding: '0 4px',
                 display: 'block',
-                marginBottom: 4,
               }}>
                 Management
               </span>
@@ -263,26 +260,27 @@ export function LeftNav() {
         onClick={() => navigate('/settings')}
         aria-label="Profile"
         title={user?.full_name ?? 'Profile'}
+        className="nav-row"
         style={{
-          height: 42,
+          height: ROW_HEIGHT,
           width: '100%',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-control)',
           border: 'none',
-          background: 'transparent',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-start',
-          gap: 10,
-          padding: '0 12px',
+          // 22px avatar centred on the 16px icon column, label on the same line as the others
+          gap: 9,
+          padding: '0 9px',
           flexShrink: 0,
           overflow: 'hidden',
           whiteSpace: 'nowrap',
         }}
       >
         <div style={{
-          width: 28,
-          height: 28,
+          width: 22,
+          height: 22,
           borderRadius: '50%',
           background: 'var(--bg-elevated)',
           border: '1px solid var(--border)',
@@ -290,7 +288,7 @@ export function LeftNav() {
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: 11,
-          fontWeight: 600,
+          fontWeight: 500,
           color: 'var(--text-secondary)',
           flexShrink: 0,
         }}>
@@ -299,12 +297,12 @@ export function LeftNav() {
         <span style={{
           fontSize: 13,
           fontFamily: 'var(--font-sans)',
-          fontWeight: 600,
+          fontWeight: 500,
           color: 'var(--text-secondary)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           opacity: collapsed ? 0 : 1,
-          transition: 'opacity 0.12s',
+          transition: 'opacity var(--dur-fast) var(--ease)',
         }}>
           {user?.full_name ?? 'Profile'}
         </span>
@@ -320,7 +318,7 @@ export function LeftNav() {
       />
 
       {/* Version */}
-      <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 4px 0', flexShrink: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 0', flexShrink: 0 }}>
         <VersionBadge compact={collapsed} />
       </div>
     </nav>
