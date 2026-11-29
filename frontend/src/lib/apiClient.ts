@@ -98,10 +98,11 @@ apiClient.interceptors.response.use(
     const original = error.config
 
     if (error.response?.status === 401 && !original._retry) {
-      // MFA action endpoints: 401 means wrong code, not an expired session.
-      // Let the calling component handle the error directly - no redirect or reload.
-      const mfaActionUrls = ['/auth/mfa/verify', '/auth/mfa/setup/complete']
-      if (mfaActionUrls.some((u) => original.url?.includes(u))) {
+      // Sign-in and MFA action endpoints: 401 means wrong credentials or code,
+      // not an expired session. Let the calling component show the error -
+      // no sign-out, no reload (a reload to /login wiped the sign-in error).
+      const credentialUrls = ['/auth/login', '/auth/mfa/verify', '/auth/mfa/setup/complete']
+      if (credentialUrls.some((u) => original.url?.includes(u))) {
         return Promise.reject(error)
       }
 
