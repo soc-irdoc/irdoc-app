@@ -37,7 +37,7 @@ function SettingsSection({
           padding: '14px 20px',
           borderBottom: '1px solid var(--border)',
           fontSize: 13,
-          fontWeight: 700,
+          fontWeight: 600,
           color: 'var(--text-primary)',
           display: 'flex',
           alignItems: 'center',
@@ -149,7 +149,7 @@ export function SettingsPage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 20 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 20 }}>
         Settings
       </div>
       {/* Security */}
@@ -191,20 +191,21 @@ export function SettingsPage() {
               width: 72,
               height: 72,
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, var(--accent), var(--purple))',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: 28,
-              fontWeight: 800,
-              color: '#fff',
+              fontWeight: 600,
+              color: 'var(--text-secondary)',
               flexShrink: 0,
             }}
           >
             {user ? getInitials(user.full_name) : '?'}
           </div>
           <div>
-            <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
               {user?.full_name}
             </p>
             <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user?.email}</p>
@@ -337,7 +338,7 @@ export function SettingsPage() {
       {showDisableConfirm && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)' }}>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 28, maxWidth: 360, width: '90%' }}>
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8, color: 'var(--text-primary)' }}>Remove two-factor authentication?</div>
+            <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 8, color: 'var(--text-primary)' }}>Remove two-factor authentication?</div>
             <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>Your account will be less secure without a second factor.</p>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button variant="ghost" style={{ flex: 1 }} onClick={() => setShowDisableConfirm(false)}>Cancel</Button>
@@ -351,7 +352,7 @@ export function SettingsPage() {
       {showNewCodes && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)' }}>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 28, maxWidth: 400, width: '90%' }}>
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8, color: 'var(--text-primary)' }}>New backup codes</div>
+            <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 8, color: 'var(--text-primary)' }}>New backup codes</div>
             <p style={{ color: 'var(--yellow)', fontSize: 12, marginBottom: 14 }}><FaTriangleExclamation size={12} aria-hidden="true" style={{ verticalAlign: '-0.125em', marginRight: 4 }} />Your old codes are now invalid. Save these somewhere safe.</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 16 }}>
               {newBackupCodes.map((c) => (

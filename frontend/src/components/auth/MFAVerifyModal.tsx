@@ -70,7 +70,7 @@ export function MFAVerifyModal({ challengeToken, onSuccess }: Props) {
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
             <FaLock size={28} aria-hidden="true" />
           </div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
             Two-Factor Authentication
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>

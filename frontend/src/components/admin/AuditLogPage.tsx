@@ -241,7 +241,7 @@ export function AuditLogPage() {
                         <td
                           style={{
                             ...tableCellStyle,
-                            fontFamily: 'JetBrains Mono, monospace',
+                            fontFamily: 'var(--font-mono)',
                             fontSize: 11,
                             whiteSpace: 'nowrap',
                             color: 'var(--text-muted)',
@@ -252,7 +252,7 @@ export function AuditLogPage() {
                         <td
                           style={{
                             ...tableCellStyle,
-                            fontFamily: 'JetBrains Mono, monospace',
+                            fontFamily: 'var(--font-mono)',
                             fontSize: 11,
                             color: 'var(--text-muted)',
                           }}
@@ -268,7 +268,7 @@ export function AuditLogPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span
                               className="chip chip-muted"
-                              style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}
+                              style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}
                             >
                               {ACTION_LABELS[item.action] ?? item.action}
                             </span>
@@ -298,7 +298,7 @@ export function AuditLogPage() {
                         <td
                           style={{
                             ...tableCellStyle,
-                            fontFamily: 'JetBrains Mono, monospace',
+                            fontFamily: 'var(--font-mono)',
                             fontSize: 11,
                             color: 'var(--text-muted)',
                           }}
@@ -366,7 +366,7 @@ export function AuditLogPage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 24 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
         Audit Log
       </div>
 

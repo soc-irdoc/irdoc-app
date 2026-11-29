@@ -77,7 +77,7 @@ function NavButton({
       <NavIcon size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
       <span style={{
         fontSize: 13,
-        fontFamily: 'Syne, sans-serif',
+        fontFamily: 'var(--font-sans)',
         fontWeight: 600,
         color: active ? 'var(--accent)' : 'var(--text-secondary)',
         overflow: 'hidden',
@@ -146,8 +146,8 @@ export function LeftNav() {
 
         {!collapsed && (
           <span style={{
-            fontFamily: 'Syne, sans-serif',
-            fontWeight: 800,
+            fontFamily: 'var(--font-sans)',
+            fontWeight: 600,
             fontSize: 15,
             color: 'var(--text-primary)',
             letterSpacing: '-0.3px',
@@ -188,7 +188,7 @@ export function LeftNav() {
           : <FaAnglesLeft size={17} aria-hidden="true" style={{ flexShrink: 0 }} />}
         <span style={{
           fontSize: 13,
-          fontFamily: 'Syne, sans-serif',
+          fontFamily: 'var(--font-sans)',
           fontWeight: 600,
           color: 'var(--text-muted)',
           opacity: collapsed ? 0 : 1,
@@ -221,10 +221,10 @@ export function LeftNav() {
             {!collapsed && (
               <span style={{
                 fontSize: 10,
-                fontWeight: 700,
+                fontWeight: 600,
                 letterSpacing: '0.08em',
                 color: 'var(--text-muted)',
-                fontFamily: 'Syne, sans-serif',
+                fontFamily: 'var(--font-sans)',
                 textTransform: 'uppercase',
                 padding: '0 4px',
                 display: 'block',
@@ -284,20 +284,21 @@ export function LeftNav() {
           width: 28,
           height: 28,
           borderRadius: '50%',
-          background: 'linear-gradient(135deg, var(--accent), var(--purple))',
+          background: 'var(--bg-elevated)',
+          border: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: 11,
-          fontWeight: 800,
-          color: '#fff',
+          fontWeight: 600,
+          color: 'var(--text-secondary)',
           flexShrink: 0,
         }}>
           {user ? getInitials(user.full_name) : '?'}
         </div>
         <span style={{
           fontSize: 13,
-          fontFamily: 'Syne, sans-serif',
+          fontFamily: 'var(--font-sans)',
           fontWeight: 600,
           color: 'var(--text-secondary)',
           overflow: 'hidden',

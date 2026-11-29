@@ -58,7 +58,7 @@ function NodeDetailPanel({
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+        <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
           Node Details
         </h3>
         <button className="icon-btn" onClick={onClose} aria-label="Close panel"><FaXmark size={14} aria-hidden="true" /></button>
@@ -66,22 +66,22 @@ function NodeDetailPanel({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div>
-          <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Label</p>
-          <p style={{ fontSize: 12, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono, monospace', wordBreak: 'break-all' }}>
+          <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Label</p>
+          <p style={{ fontSize: 12, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
             {d.label}
           </p>
         </div>
 
         {d.ioc_type && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>IOC Type</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>IOC Type</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.ioc_type}</p>
           </div>
         )}
 
         {d.status && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Status</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Status</p>
             <span className={`chip chip-${d.status === 'active' ? 'red' : d.status === 'blocked' ? 'yellow' : d.status === 'remediated' ? 'green' : 'muted'}`}>
               {d.status}
             </span>
@@ -90,36 +90,36 @@ function NodeDetailPanel({
 
         {d.confidence !== undefined && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Confidence</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Confidence</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.confidence}%</p>
           </div>
         )}
 
         {d.entry_type && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Entry Type</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Entry Type</p>
             <p style={{ fontSize: 12, color: 'var(--text-primary)' }}>{d.entry_type}</p>
           </div>
         )}
 
         {d.occurred_at && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Occurred At</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>Occurred At</p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{new Date(d.occurred_at).toLocaleString()}</p>
           </div>
         )}
 
         {d.sha256 && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>SHA256</p>
-            <p style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace' }}>{d.sha256}</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>SHA256</p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{d.sha256}</p>
           </div>
         )}
 
         {/* Enrichment summary */}
         {d.enrichment && Object.keys(d.enrichment).length > 0 && (
           <div>
-            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Enrichment</p>
+            <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Enrichment</p>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {Object.keys(d.enrichment)
                 .filter((k) => !k.startsWith('_'))

@@ -47,7 +47,7 @@ export function AttachmentZone({ files, onFilesChange }: AttachmentZoneProps) {
           alignItems: 'center',
           gap: 12,
           cursor: 'pointer',
-          transition: 'all 0.15s',
+          transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
           color: dragOver ? 'var(--accent)' : 'var(--text-muted)',
           background: dragOver ? 'var(--accent-dim)' : 'transparent',
           fontSize: 13,

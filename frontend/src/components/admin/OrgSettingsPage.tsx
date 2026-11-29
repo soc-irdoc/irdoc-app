@@ -132,7 +132,7 @@ const cardHeaderStyle: React.CSSProperties = {
   padding: '14px 20px',
   borderBottom: '1px solid var(--border)',
   fontSize: 13,
-  fontWeight: 700,
+  fontWeight: 600,
   color: 'var(--text-primary)',
   display: 'flex',
   alignItems: 'center',
@@ -311,7 +311,7 @@ export function OrgSettingsPage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 24 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
         Organisation Settings
       </div>
 
@@ -391,7 +391,7 @@ export function OrgSettingsPage() {
                           </span>
                         )}
                       </td>
-                      <td style={{ ...tableCellStyle, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                      <td style={{ ...tableCellStyle, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
                         {u.email}
                       </td>
                       <td style={tableCellStyle}>
@@ -500,7 +500,7 @@ export function OrgSettingsPage() {
                 padding: '10px 20px',
                 borderTop: '1px solid var(--border)',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 color: 'var(--text-muted)',
                 background: 'var(--bg-elevated)',
                 textTransform: 'uppercase',
@@ -521,7 +521,7 @@ export function OrgSettingsPage() {
                   <tbody>
                     {invites.filter((i) => !i.accepted_at).map((invite) => (
                       <tr key={invite.id}>
-                        <td style={{ ...tableCellStyle, fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                        <td style={{ ...tableCellStyle, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
                           {invite.email}
                         </td>
                         <td style={tableCellStyle}>
@@ -588,7 +588,7 @@ export function OrgSettingsPage() {
                         style={{ marginTop: 3, accentColor: 'var(--accent)', cursor: 'pointer' }}
                       />
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                           <opt.icon size={15} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
                           <span>{opt.label}</span>
                         </div>
@@ -620,7 +620,7 @@ export function OrgSettingsPage() {
                     alignItems: 'center',
                     gap: 8,
                   }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                       Break-Glass Admin
                     </span>
                     <span className="chip chip-red" style={{ fontSize: 10 }}>Always active</span>
@@ -630,19 +630,20 @@ export function OrgSettingsPage() {
                       width: 32,
                       height: 32,
                       borderRadius: '50%',
-                      background: 'linear-gradient(135deg, var(--accent), var(--purple))',
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: 11,
-                      fontWeight: 800,
-                      color: '#fff',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
                       flexShrink: 0,
                     }}>
                       LA
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>local.admin</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>local.admin</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Emergency access account · Not tied to SSO</div>
                     </div>
                     <button

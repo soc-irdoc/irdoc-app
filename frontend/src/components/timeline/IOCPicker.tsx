@@ -52,7 +52,7 @@ export function IOCPicker({
             }}
           >
             <span style={{ fontSize: 10, opacity: 0.6, textTransform: 'uppercase' }}>{ioc.ioc_type}</span>
-            <span style={{ fontFamily: 'JetBrains Mono, monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {ioc.value}
             </span>
           </button>

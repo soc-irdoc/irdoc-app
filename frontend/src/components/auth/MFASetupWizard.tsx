@@ -109,7 +109,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
             <FaMobileScreenButton size={32} aria-hidden="true" />
           </div>
-          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
             Install an authenticator app
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -133,7 +133,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
 
       {step === 2 && secretUri && (
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
             Scan this QR code
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -164,7 +164,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
 
       {step === 3 && (
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
             Enter the 6-digit code
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -201,7 +201,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
 
       {step === 4 && (
         <div>
-          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6, textAlign: 'center', color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, textAlign: 'center', color: 'var(--text-primary)' }}>
             Save your backup codes
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16, textAlign: 'center' }}>
@@ -283,7 +283,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
       }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <BrandLogo size={56} style={{ display: 'block', margin: '0 auto 10px' }} />
-          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)' }}>IRDoc</div>
+          <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>IRDoc</div>
           <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>
             Two-factor authentication setup required
           </div>

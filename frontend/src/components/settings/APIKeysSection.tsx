@@ -66,7 +66,7 @@ export function APIKeysSection() {
         }}
       >
         <div>
-          <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><FaKey size={20} aria-hidden="true" /> API Keys</p>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><FaKey size={20} aria-hidden="true" /> API Keys</p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
             Used by external tools to create cases in IRDoc.
           </p>
@@ -125,7 +125,7 @@ export function APIKeysSection() {
                   style={{
                     padding: '12px 20px',
                     borderBottom: '1px solid var(--border-subtle)',
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'var(--font-mono)',
                     color: 'var(--accent)',
                     fontSize: 11,
                   }}
@@ -242,7 +242,7 @@ export function APIKeysSection() {
                   <span>
                     <span
                       style={{
-                        fontFamily: 'JetBrains Mono, monospace',
+                        fontFamily: 'var(--font-mono)',
                         fontSize: 11,
                         color: 'var(--accent)',
                       }}
@@ -295,7 +295,7 @@ export function APIKeysSection() {
             border: '1px solid var(--border)',
             borderRadius: 8,
             padding: 12,
-            fontFamily: 'JetBrains Mono, monospace',
+            fontFamily: 'var(--font-mono)',
             fontSize: 13,
             color: 'var(--accent)',
             wordBreak: 'break-all',

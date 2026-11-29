@@ -109,7 +109,7 @@ export function TimelinePage({ incidentId }: TimelinePageProps) {
           <h2
             style={{
               fontSize: 18,
-              fontWeight: 800,
+              fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
               gap: 10,

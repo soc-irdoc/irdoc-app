@@ -67,7 +67,7 @@ function SectionLabel({ children, accent = false }: { children: React.ReactNode;
   return (
     <div style={{
       fontSize: 13,
-      fontWeight: 700,
+      fontWeight: 600,
       textTransform: 'uppercase',
       letterSpacing: '0.08em',
       color: accent ? 'var(--accent)' : 'var(--text-muted)',
@@ -107,7 +107,7 @@ function SevChip({ severity }: { severity: string }) {
       borderRadius: 3,
       padding: '2px 6px',
       fontSize: 12,
-      fontWeight: 700,
+      fontWeight: 600,
       flexShrink: 0,
       textTransform: 'uppercase',
     }}>
@@ -179,7 +179,7 @@ function StatusDonutTile({ data }: { data: DashboardStats }) {
             textAlign: 'center',
             pointerEvents: 'none',
           }}>
-            <div style={{ fontSize: 38, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{total}</div>
+            <div style={{ fontSize: 38, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>{total}</div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>cases</div>
           </div>
         </div>
@@ -220,7 +220,7 @@ function SeverityDonutTile({ data }: { data: DashboardStats }) {
             textAlign: 'center',
             pointerEvents: 'none',
           }}>
-            <div style={{ fontSize: 38, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>
+            <div style={{ fontSize: 38, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>
               {data.incidents.total}
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>total</div>
@@ -311,7 +311,7 @@ function MyTasksTile({ data }: { data: DashboardStats }) {
               </ItemRow>
             ))}
             <div style={{ marginTop: 'auto', paddingTop: 6, display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--accent)', lineHeight: 1 }}>{stats.pending_tasks}</div>
+              <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--accent)', lineHeight: 1 }}>{stats.pending_tasks}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
                 pending tasks<br />across {stats.assigned_count} case{stats.assigned_count !== 1 ? 's' : ''}
               </div>
@@ -342,7 +342,7 @@ function MyCasesTile({ data }: { data: DashboardStats }) {
           { value: led?.unassigned_count ?? 0, label: led?.unassigned_count ? 'unassigned!' : 'unassigned', color: led?.unassigned_count ? '#f85149' : 'var(--text-muted)' },
         ].map(({ value, label, color }) => (
           <div key={label} style={{ flex: 1, textAlign: 'center' }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color, lineHeight: 1 }}>{value}</div>
+            <div style={{ fontSize: 18, fontWeight: 600, color, lineHeight: 1 }}>{value}</div>
             <div style={{ fontSize: 11, color, marginTop: 2 }}>{label}</div>
           </div>
         ))}
@@ -453,7 +453,7 @@ export function OverviewPage() {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif' }}>
+            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
               Overview
             </div>
             {user?.full_name && (

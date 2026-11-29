@@ -83,7 +83,7 @@ function EnrichmentPanel({
     >
       {/* Actions row */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', flex: 1 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', flex: 1 }}>
           Enrichment Data
         </span>
         <button
@@ -105,7 +105,7 @@ function EnrichmentPanel({
           {/* VirusTotal */}
           {vt && (
             <div style={{ flex: 1, minWidth: 180 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
                 <SiVirustotal size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />VirusTotal
               </p>
               {vt.found === false ? (
@@ -114,15 +114,15 @@ function EnrichmentPanel({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <span style={{ fontSize: 11 }}>
-                      <span style={{ color: 'var(--red)', fontWeight: 700 }}>{String(vt.malicious ?? 0)}</span>
+                      <span style={{ color: 'var(--red)', fontWeight: 600 }}>{String(vt.malicious ?? 0)}</span>
                       <span style={{ color: 'var(--text-muted)' }}> malicious</span>
                     </span>
                     <span style={{ fontSize: 11 }}>
-                      <span style={{ color: 'var(--yellow)', fontWeight: 700 }}>{String(vt.suspicious ?? 0)}</span>
+                      <span style={{ color: 'var(--yellow)', fontWeight: 600 }}>{String(vt.suspicious ?? 0)}</span>
                       <span style={{ color: 'var(--text-muted)' }}> suspicious</span>
                     </span>
                     <span style={{ fontSize: 11 }}>
-                      <span style={{ color: 'var(--green)', fontWeight: 700 }}>{String(vt.harmless ?? 0)}</span>
+                      <span style={{ color: 'var(--green)', fontWeight: 600 }}>{String(vt.harmless ?? 0)}</span>
                       <span style={{ color: 'var(--text-muted)' }}> harmless</span>
                     </span>
                   </div>
@@ -151,7 +151,7 @@ function EnrichmentPanel({
           {/* AbuseIPDB */}
           {abuse && iocType === 'ip' && (
             <div style={{ flex: 1, minWidth: 160 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
                 <BrandAbuseIpdb size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />AbuseIPDB
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -160,7 +160,7 @@ function EnrichmentPanel({
                   <span
                     style={{
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: Number(abuse.abuse_confidence_score) > 70
                         ? 'var(--red)'
                         : Number(abuse.abuse_confidence_score) > 30
@@ -189,7 +189,7 @@ function EnrichmentPanel({
           {/* Shodan */}
           {shodan && (
             <div style={{ flex: 1, minWidth: 160 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
                 <BrandShodan size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />Shodan
               </p>
               {shodan.found === false ? (
@@ -386,7 +386,7 @@ function IOCRow({
               className="form-input"
               value={ioc.status}
               onChange={(e) => onStatusChange(ioc.id, e.target.value as IOCStatus)}
-              style={{ fontFamily: 'Syne, sans-serif', padding: '3px 24px 3px 8px', fontSize: 11, width: 'auto' }}
+              style={{ fontFamily: 'var(--font-sans)', padding: '3px 24px 3px 8px', fontSize: 11, width: 'auto' }}
             >
               {IOC_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -580,7 +580,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
         {/* Header */}
-        <h2 style={{ fontSize: 18, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 20 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 20 }}>
           <FaMagnifyingGlass size={24} aria-hidden="true" /> IOCs{' '}
           <span style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 500 }}>
             {iocs.length} indicators
@@ -605,7 +605,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
                 className="form-input"
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as IOCType)}
-                style={{ fontFamily: 'Syne, sans-serif' }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 {IOC_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -644,9 +644,9 @@ export function IOCPage({ incidentId }: IOCPageProps) {
                 />
                 <span style={{
                   fontSize: 13,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: newConfidence >= 70 ? 'var(--green)' : newConfidence >= 40 ? 'var(--yellow)' : 'var(--red)',
-                  fontFamily: 'JetBrains Mono, monospace',
+                  fontFamily: 'var(--font-mono)',
                   minWidth: 36,
                 }}>
                   {newConfidence}%
@@ -667,7 +667,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
           <EmptyState icon={FaMagnifyingGlass} title="No IOCs yet" description="Add indicators above or paste multi-line text for auto-detection." />
         ) : (
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
               <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                 <tr>
                   {['Type', 'Value', 'Confidence / Intel', 'Status', 'TLP', 'Actions'].map((h) => (
@@ -725,7 +725,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
                 }}
               />
               <span className="chip chip-muted" style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon icon={iocTypeIcon(ioc.ioc_type)} size={10} />{ioc.ioc_type}</span>
-              <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: 'var(--text-primary)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {ioc.value}
               </span>
             </label>

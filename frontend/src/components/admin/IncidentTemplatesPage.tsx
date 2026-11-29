@@ -321,7 +321,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
           {template?.id ? `Edit: ${template.name}` : 'New Template'}
         </span>
         <button className="icon-btn" onClick={onClose} aria-label="Close editor">
@@ -416,7 +416,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
                   background: 'var(--bg-elevated)',
                   borderBottom: '1px solid var(--border)',
                   fontSize: 11,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: 'var(--text-muted)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px',
@@ -435,7 +435,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
                     border: 'none',
                     outline: 'none',
                     fontSize: 11,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: 'var(--text-muted)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px',
@@ -604,7 +604,7 @@ export function IncidentTemplatesPage() {
           marginBottom: 24,
         }}
       >
-        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif' }}>
+        <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
           Incident Templates
         </div>
         <button className="btn btn-accent btn-sm" onClick={handleNew}>
@@ -642,7 +642,7 @@ export function IncidentTemplatesPage() {
             padding: '14px 20px',
             borderBottom: '1px solid var(--border)',
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'var(--text-primary)',
             display: 'flex',
             alignItems: 'center',
@@ -665,7 +665,7 @@ export function IncidentTemplatesPage() {
                 style={{
                   fontSize: 11,
                   color: 'var(--text-muted)',
-                  fontFamily: 'JetBrains Mono, monospace',
+                  fontFamily: 'var(--font-mono)',
                   marginTop: 2,
                 }}
               >
@@ -712,7 +712,7 @@ export function IncidentTemplatesPage() {
             padding: '14px 20px',
             borderBottom: '1px solid var(--border)',
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'var(--text-primary)',
           }}
         >
@@ -741,7 +741,7 @@ export function IncidentTemplatesPage() {
                   style={{
                     fontSize: 11,
                     color: 'var(--text-muted)',
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'var(--font-mono)',
                     marginTop: 2,
                   }}
                 >

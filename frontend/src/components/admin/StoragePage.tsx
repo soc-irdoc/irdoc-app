@@ -47,7 +47,7 @@ function SectionCard({
           padding: '14px 20px',
           borderBottom: '1px solid var(--border)',
           fontSize: 13,
-          fontWeight: 700,
+          fontWeight: 600,
           color: 'var(--text-primary)',
         }}
       >
@@ -77,7 +77,7 @@ function BackendCard({ label, description, selected, onSelect, children }: Backe
         marginBottom: 12,
         background: selected ? 'var(--accent-dim)' : 'var(--bg-elevated)',
         cursor: 'pointer',
-        transition: 'all 0.15s',
+        transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
       }}
       onClick={onSelect}
     >
@@ -99,7 +99,7 @@ function BackendCard({ label, description, selected, onSelect, children }: Backe
         />
         <div style={{ flex: 1 }}>
           <div
-            style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}
+            style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}
           >
             {label}
           </div>
@@ -327,7 +327,7 @@ export function StoragePage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 24 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
         Storage
       </div>
 

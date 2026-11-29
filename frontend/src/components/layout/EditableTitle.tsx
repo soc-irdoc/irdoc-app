@@ -63,7 +63,7 @@ export function EditableTitle({ title, canEdit, onSave }: EditableTitleProps) {
 
   const headingStyle: React.CSSProperties = {
     fontSize: 17,
-    fontWeight: 800,
+    fontWeight: 600,
     color: 'var(--text-primary)',
     letterSpacing: '-0.01em',
   }

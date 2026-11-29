@@ -215,7 +215,7 @@ export function TeamPage() {
         }}
       >
         <h2
-          style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}
+          style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}
         >
           <FaUsers size={24} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 8 }} />Team Members
         </h2>
@@ -239,7 +239,7 @@ export function TeamPage() {
             padding: '14px 20px',
             borderBottom: '1px solid var(--border)',
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'var(--text-primary)',
           }}
         >
@@ -281,7 +281,7 @@ export function TeamPage() {
                         </span>
                       )}
                     </td>
-                    <td style={{ ...tableCellStyle, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                    <td style={{ ...tableCellStyle, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
                       {u.email}
                     </td>
                     <td style={tableCellStyle}>
@@ -375,7 +375,7 @@ export function TeamPage() {
             padding: '14px 20px',
             borderBottom: '1px solid var(--border)',
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'var(--text-primary)',
           }}
         >
@@ -406,7 +406,7 @@ export function TeamPage() {
                   .filter((i) => !i.accepted_at)
                   .map((invite) => (
                     <tr key={invite.id}>
-                      <td style={{ ...tableCellStyle, fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
+                      <td style={{ ...tableCellStyle, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
                         {invite.email}
                       </td>
                       <td style={tableCellStyle}>

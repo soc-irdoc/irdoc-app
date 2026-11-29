@@ -24,7 +24,7 @@ export function EmptyState({ icon: EmptyIcon = FaInbox, title, description, acti
         <EmptyIcon size={30} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
       </div>
       <div>
-        <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{title}</p>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>{title}</p>
         {description && (
           <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 320 }}>{description}</p>
         )}

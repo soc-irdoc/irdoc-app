@@ -10,7 +10,7 @@ export function ReportsAdminPage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 28 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 6 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 6 }}>
         Report Templates
       </div>
       <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 28, lineHeight: 1.6 }}>
@@ -26,7 +26,7 @@ export function ReportsAdminPage() {
         marginBottom: 24,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
             <FaLayerGroup size={20} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />Your Templates
           </h3>
           <button

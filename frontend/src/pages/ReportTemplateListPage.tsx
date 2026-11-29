@@ -62,7 +62,7 @@ export default function ReportTemplateListPage() {
     <div style={{ padding: '32px 36px', maxWidth: '920px', margin: '0 auto', overflowY: 'auto', flex: 1 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: '4px' }}>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: '4px' }}>
             Report Templates
           </div>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -78,7 +78,7 @@ export default function ReportTemplateListPage() {
 
       {/* System Templates */}
       <section style={{ marginBottom: '32px' }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
+        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
           System Templates
         </h2>
         {isLoading ? (
@@ -137,7 +137,7 @@ export default function ReportTemplateListPage() {
 
       {/* Org Templates */}
       <section>
-        <h2 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
+        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
           My Templates
         </h2>
         {orgTemplates.length === 0 ? (

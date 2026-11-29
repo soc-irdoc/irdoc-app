@@ -51,15 +51,15 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
           gap: 8,
         }}
       >
-        <h2 style={{ fontSize: 13, fontWeight: 700, flex: 1, color: 'var(--text-primary)' }}>
+        <h2 style={{ fontSize: 13, fontWeight: 600, flex: 1, color: 'var(--text-primary)' }}>
           Tasks
         </h2>
         <span
           style={{
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'var(--text-muted)',
-            fontFamily: 'JetBrains Mono, monospace',
+            fontFamily: 'var(--font-mono)',
           }}
         >
           {done}/{tasks.length}
@@ -93,7 +93,7 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
               <p
                 style={{
                   fontSize: 10,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: 'var(--text-muted)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.8px',
@@ -139,7 +139,7 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginTop: 1,
-                        transition: 'all 0.15s',
+                        transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
                         fontSize: 10,
                         color: '#fff',
                       }}

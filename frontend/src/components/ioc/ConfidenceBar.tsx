@@ -32,7 +32,7 @@ export function ConfidenceBar({ value }: ConfidenceBarProps) {
         style={{
           fontSize: 11,
           color: 'var(--text-muted)',
-          fontFamily: 'JetBrains Mono, monospace',
+          fontFamily: 'var(--font-mono)',
         }}
       >
         {value}%

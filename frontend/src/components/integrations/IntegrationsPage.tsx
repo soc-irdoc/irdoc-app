@@ -227,7 +227,7 @@ function IntegrationCard({ integration }: { integration: Integration }) {
             <Icon icon={INTEGRATION_ICONS[integration.name] ?? FaPuzzlePiece} size={20} style={{ flexShrink: 0, color: 'var(--text-primary)' }} />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
               {integration.display_name}
             </p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -437,14 +437,14 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
 
   const subCard = (title: string, children: React.ReactNode) => (
     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
-      <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>{title}</div>
+      <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</div>
       <div style={{ padding: 16 }}>{children}</div>
     </div>
   )
 
   return (
     <div style={{ marginBottom: 32 }} id="identity-section">
-      <h3 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
         Single Sign-On
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
@@ -464,7 +464,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
             <FaMicrosoft size={20} aria-hidden="true" />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Single Sign-On (SSO)</p>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Single Sign-On (SSO)</p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>Entra ID / Azure AD - OAuth2 / OIDC</p>
           </div>
           <ToggleSwitch checked={isEnabled} onChange={handleToggleEnable} ariaLabel="Toggle SSO" />
@@ -573,7 +573,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                   </p>
                   <div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <input type="text" className="form-input" value={redirectUri} readOnly style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, opacity: 0.85 }} />
+                      <input type="text" className="form-input" value={redirectUri} readOnly style={{ fontFamily: 'var(--font-mono)', fontSize: 12, opacity: 0.85 }} />
                       <button type="button" className="btn btn-ghost btn-sm" style={{ whiteSpace: 'nowrap' }} onClick={() => copyToClipboard(redirectUri)}>Copy</button>
                     </div>
                     <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -705,7 +705,7 @@ export function IntegrationsPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif' }}>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
             Integrations
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -741,7 +741,7 @@ export function IntegrationsPage() {
       {/* Integration cards grouped by category */}
       {Object.entries(grouped).map(([category, items]) => (
         <div key={category} style={{ marginBottom: 32 }}>
-          <h3 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+          <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
             {category}
           </h3>
           <div

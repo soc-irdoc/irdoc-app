@@ -133,7 +133,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
               padding: 16,
               transition: 'border-color 0.15s, box-shadow 0.15s',
               boxShadow: entry.is_pinned
-                ? 'inset 3px 0 0 var(--accent), 0 0 20px rgba(249,115,22,0.06)'
+                ? 'inset 3px 0 0 var(--accent)'
                 : hovered
                 ? 'var(--shadow)'
                 : 'none',
@@ -153,7 +153,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                 {/* Time */}
                 <span
                   style={{
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'var(--font-mono)',
                     fontSize: 12,
                     color: 'var(--accent)',
                     fontWeight: 500,
@@ -166,7 +166,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     padding: '2px 8px',
                     borderRadius: 4,
                     textTransform: 'uppercase',
@@ -206,7 +206,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                     style={{
                       fontSize: 11,
                       color: 'var(--text-muted)',
-                      fontFamily: 'JetBrains Mono, monospace',
+                      fontFamily: 'var(--font-mono)',
                     }}
                   >
                     via {entry.source}
@@ -259,7 +259,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                 fontSize: 13,
                 lineHeight: 1.7,
                 color: 'var(--text-primary)',
-                fontFamily: 'JetBrains Mono, monospace',
+                fontFamily: 'var(--font-mono)',
                 whiteSpace: 'pre-wrap',
               }}
             >
@@ -284,8 +284,8 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                       alignItems: 'center',
                       gap: 6,
                       cursor: loadingAttachmentId === att.id ? 'wait' : 'pointer',
-                      transition: 'all 0.15s',
-                      fontFamily: 'JetBrains Mono, monospace',
+                      transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
+                      fontFamily: 'var(--font-mono)',
                       opacity: loadingAttachmentId === att.id ? 0.6 : 1,
                     }}
                     onClick={() => handleAttachmentClick(att)}

@@ -301,7 +301,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
     color: subTab === t ? 'var(--accent)' : 'var(--text-muted)',
     cursor: 'pointer',
     fontSize: 13,
-    fontFamily: 'Syne, sans-serif',
+    fontFamily: 'var(--font-sans)',
     fontWeight: 600,
   })
 
@@ -334,7 +334,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
               borderRadius: 12,
               padding: 16,
             }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
                 Add Assets
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -427,7 +427,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
                           padding: '8px 12px',
                           textAlign: 'left',
                           fontSize: 11,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: 'var(--text-muted)',
                           textTransform: 'uppercase',
                           letterSpacing: '0.05em',
@@ -460,7 +460,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
               borderRadius: 12,
               padding: 16,
             }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
                 Link Assets
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -551,7 +551,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
                           padding: '8px 12px',
                           textAlign: i === 1 ? 'center' : 'left',
                           fontSize: 11,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: 'var(--text-muted)',
                           textTransform: 'uppercase',
                           letterSpacing: '0.05em',

@@ -208,7 +208,7 @@ function RichTextSection({
           borderBottom: '1px solid var(--border)',
         }}
       >
-        <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>{title}</h3>
+        <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>{title}</h3>
         <SaveIndicator state={saveState} />
       </div>
       <RichTextEditor
@@ -282,7 +282,7 @@ function AISection({ incidentId, label, content, endpoint, wsEvent, disabled = f
           borderBottom: content ? '1px solid var(--border)' : undefined,
         }}
       >
-        <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
           <FaRobot size={20} aria-hidden="true" />
           {label}
         </h3>
@@ -353,7 +353,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
       <h2
         style={{
           fontSize: 18,
-          fontWeight: 800,
+          fontWeight: 600,
           marginBottom: 20,
           color: 'var(--text-primary)',
           display: 'flex',
@@ -401,7 +401,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         <h3
           style={{
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             marginBottom: 12,
             color: 'var(--text-primary)',
             display: 'flex',
@@ -442,7 +442,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
                   style={{
                     padding: '8px 0',
                     color: 'var(--text-primary)',
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'var(--font-mono)',
                   }}
                 >
                   {value}

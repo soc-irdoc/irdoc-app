@@ -86,9 +86,9 @@ export function AdminShell({ children, activeTab, onTabChange }: AdminShellProps
             <span
               style={{
                 fontSize: 14,
-                fontWeight: 800,
+                fontWeight: 600,
                 color: 'var(--text-primary)',
-                fontFamily: 'Syne, sans-serif',
+                fontFamily: 'var(--font-sans)',
               }}
             >
               Admin Panel
@@ -116,11 +116,11 @@ export function AdminShell({ children, activeTab, onTabChange }: AdminShellProps
                   color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   fontSize: 13,
-                  fontWeight: isActive ? 700 : 500,
-                  fontFamily: 'Syne, sans-serif',
+                  fontWeight: isActive ? 600 : 500,
+                  fontFamily: 'var(--font-sans)',
                   textAlign: 'left',
                   marginBottom: 2,
-                  transition: 'all 0.15s',
+                  transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
                 }}
                 aria-label={item.label}
               >

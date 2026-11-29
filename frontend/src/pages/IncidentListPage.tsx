@@ -55,7 +55,7 @@ function AssigneeDisplay({ incident, onPickUp }: { incident: Incident; onPickUp:
         <div style={{
           width: 24, height: 24, borderRadius: '50%',
           background: 'var(--accent)', color: '#fff',
-          fontSize: 10, fontWeight: 700,
+          fontSize: 10, fontWeight: 600,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
         }}>
@@ -149,7 +149,7 @@ function IncidentRow({
       {/* Ref */}
       <span
         className="incident-cell-ref incident-truncate"
-        style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: 'var(--text-muted)' }}
+        style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}
       >
         {incident.incident_ref}
       </span>
@@ -159,7 +159,7 @@ function IncidentRow({
         <p
           className="incident-truncate"
           title={incident.title}
-          style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}
+          style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}
         >
           {incident.title}
         </p>
@@ -506,8 +506,8 @@ export function IncidentListPage() {
         >
           <div
             style={{
-              fontFamily: 'Syne, sans-serif',
-              fontWeight: 700,
+              fontFamily: 'var(--font-sans)',
+              fontWeight: 600,
               fontSize: 18,
               color: 'var(--text-primary)',
             }}
@@ -557,7 +557,7 @@ export function IncidentListPage() {
               aria-label="Filter by source"
               value={query.source}
               onChange={(e) => updateQuery({ source: e.target.value as SourceFilter })}
-              style={{ fontFamily: 'Syne, sans-serif' }}
+              style={{ fontFamily: 'var(--font-sans)' }}
             >
               <option value="all">All sources</option>
               <option value="none">{SOURCE_NOT_RECORDED}</option>
@@ -805,7 +805,7 @@ export function IncidentListPage() {
                 className="form-input"
                 value={newTemplateId}
                 onChange={(e) => setNewTemplateId(e.target.value)}
-                style={{ fontFamily: 'Syne, sans-serif' }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <option value="">No template</option>
                 {templates.map((t) => (

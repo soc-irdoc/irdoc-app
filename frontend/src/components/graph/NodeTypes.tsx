@@ -56,9 +56,9 @@ function BaseNode({
           <p
             style={{
               fontSize: 11,
-              fontWeight: 700,
+              fontWeight: 600,
               color: 'var(--text-primary)',
-              fontFamily: 'JetBrains Mono, monospace',
+              fontFamily: 'var(--font-mono)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -74,7 +74,7 @@ function BaseNode({
           <span
             style={{
               fontSize: 9,
-              fontWeight: 700,
+              fontWeight: 600,
               padding: '1px 4px',
               borderRadius: 4,
               background: color,
