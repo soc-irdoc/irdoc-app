@@ -59,21 +59,21 @@ export function MFAVerifyModal({ challengeToken, onSuccess }: Props) {
         style={{
           position: 'relative', zIndex: 1,
           background: 'var(--bg-surface)',
-          border: '1px solid var(--accent)',
-          borderRadius: 12,
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-panel)',
           padding: 28,
           width: 340,
-          boxShadow: 'var(--shadow-accent)',
+          boxShadow: 'var(--shadow)',
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-            <FaLock size={28} aria-hidden="true" />
+            <FaLock size={20} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
           </div>
           <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
-            Two-Factor Authentication
+            Two-factor authentication
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
             {useBackup
               ? 'Enter one of your backup codes'
               : 'Enter the 6-digit code from your authenticator app'}
@@ -94,14 +94,14 @@ export function MFAVerifyModal({ challengeToken, onSuccess }: Props) {
         />
 
         {error && (
-          <div style={{ color: 'var(--red)', fontSize: 12, textAlign: 'center', marginBottom: 8 }}>
+          <div role="alert" style={{ color: 'var(--red)', fontSize: 13, textAlign: 'center', marginBottom: 8 }}>
             {error}
           </div>
         )}
 
         <button
           className="btn btn-accent"
-          style={{ width: '100%' }}
+          style={{ width: '100%', justifyContent: 'center' }}
           onClick={handleVerify}
           disabled={loading || code.length < (useBackup ? 9 : 6)}
         >
@@ -110,10 +110,10 @@ export function MFAVerifyModal({ challengeToken, onSuccess }: Props) {
 
         <button
           className="btn btn-ghost"
-          style={{ width: '100%', marginTop: 8, fontSize: 12 }}
+          style={{ width: '100%', marginTop: 8, justifyContent: 'center', border: 'none' }}
           onClick={() => { setUseBackup((v) => !v); setCode(''); setError('') }}
         >
-          {useBackup ? '← Use authenticator code' : 'Use a backup code instead'}
+          {useBackup ? 'Use your authenticator code instead' : 'Use a backup code instead'}
         </button>
       </div>
     </div>
