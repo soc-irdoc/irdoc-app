@@ -107,15 +107,15 @@ export const NODE_TYPE_ICONS: Record<string, IconType> = {
 }
 
 export const ASSET_STATUS_COLORS: Record<string, string> = {
-  suspected:  '#f97316',
-  confirmed:  '#ef4444',
-  remediated: '#22c55e',
-  cleared:    '#6b7280',
+  suspected:  'var(--yellow)',
+  confirmed:  'var(--red)',
+  remediated: 'var(--green)',
+  cleared:    'var(--text-muted)',
 }
 
 export const IOC_STATUS_COLORS: Record<string, string> = {
-  active:     '#ef4444',
-  blocked:    '#f97316',
-  remediated: '#22c55e',
-  fp:         '#6b7280',
+  active:     'var(--red)',
+  blocked:    'var(--yellow)',
+  remediated: 'var(--green)',
+  fp:         'var(--text-muted)',
 }
