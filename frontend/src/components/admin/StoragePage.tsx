@@ -159,11 +159,9 @@ export function StoragePage() {
   const fieldLabel = (text: string) => (
     <label
       style={{
-        fontSize: 11,
-        fontWeight: 600,
+        fontSize: 12,
+        fontWeight: 500,
         color: 'var(--text-muted)',
-        textTransform: 'uppercase',
-        letterSpacing: '0.5px',
         marginBottom: 6,
         display: 'block',
       }}
@@ -186,7 +184,7 @@ export function StoragePage() {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div>
-          {fieldLabel('Access Key ID')}
+          {fieldLabel('Access key ID')}
           <input
             type="text"
             className="form-input"
@@ -196,7 +194,7 @@ export function StoragePage() {
           />
         </div>
         <div>
-          {fieldLabel('Secret Access Key')}
+          {fieldLabel('Secret access key')}
           <input
             type="password"
             className="form-input"
@@ -234,7 +232,7 @@ export function StoragePage() {
   const azureFields = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div>
-        {fieldLabel('Account Name')}
+        {fieldLabel('Account name')}
         <input
           type="text"
           className="form-input"
@@ -244,7 +242,7 @@ export function StoragePage() {
         />
       </div>
       <div>
-        {fieldLabel('Account Key')}
+        {fieldLabel('Account key')}
         <input
           type="password"
           className="form-input"
@@ -269,7 +267,7 @@ export function StoragePage() {
   const gcsFields = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div>
-        {fieldLabel('Service Account JSON')}
+        {fieldLabel('Service account JSON')}
         <textarea
           className="form-input"
           placeholder={'{\n  "type": "service_account",\n  …\n}'}
@@ -279,7 +277,7 @@ export function StoragePage() {
         />
       </div>
       <div>
-        {fieldLabel('Bucket Name')}
+        {fieldLabel('Bucket name')}
         <input
           type="text"
           className="form-input"
@@ -295,7 +293,7 @@ export function StoragePage() {
     <>
       <BackendCard
         id="s3"
-        label="Amazon S3 / S3-Compatible"
+        label="Amazon S3 / S3-compatible"
         description="Store files in AWS S3 or any S3-compatible endpoint (MinIO, Backblaze B2, etc.)"
         selected={selected === 's3'}
         onSelect={() => setSelected('s3')}
@@ -332,10 +330,10 @@ export function StoragePage() {
       </div>
 
       <div style={{ maxWidth: 640 }}>
-        <SectionCard title="Storage Backend">
+        <SectionCard title="Storage backend">
           <BackendCard
             id="local"
-            label="Local Filesystem"
+            label="Local filesystem"
             description="Store files on the server's local disk (default - suitable for single-server deployments)"
             selected={selected === 'local'}
             onSelect={() => setSelected('local')}
@@ -358,7 +356,7 @@ export function StoragePage() {
             onClick={handleTest}
             disabled={testConnection.isPending}
           >
-            {testConnection.isPending ? 'Testing…' : 'Test Connection'}
+            {testConnection.isPending ? 'Testing…' : 'Test connection'}
           </button>
 
           <button
@@ -366,7 +364,7 @@ export function StoragePage() {
             onClick={handleSwitch}
             disabled={switchBackend.isPending}
           >
-            {switchBackend.isPending ? 'Switching…' : 'Save & Switch'}
+            {switchBackend.isPending ? 'Switching…' : 'Save and switch'}
           </button>
 
           {testResult && (

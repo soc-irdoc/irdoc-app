@@ -13,36 +13,36 @@ const HIGH_RISK_ACTIONS = [
 ]
 
 const ACTION_LABELS: Record<string, string> = {
-  'incident.created': 'Incident Created',
-  'incident.status_changed': 'Status Changed',
-  'incident.severity_changed': 'Severity Changed',
-  'incident.assignee_changed': 'Assignee Changed',
-  'incident.deleted': 'Incident Deleted',
-  'incident.comment_added': 'Comment Added',
-  'user.login': 'User Login',
-  'user.logout': 'User Logout',
-  'user.logout_all': 'Signed Out Everywhere',
-  'incident.title_changed': 'Incident Renamed',
-  'incident.disposition_changed': 'Disposition Changed',
-  'incident.source_changed': 'Source Changed',
-  'user.created': 'User Created',
-  'user.invited': 'User Invited',
-  'user.role_changed': 'Role Changed',
-  'user.deactivated': 'User Deactivated',
-  'user.reactivated': 'User Reactivated',
-  'api_key.created': 'API Key Created',
-  'api_key.revoked': 'API Key Revoked',
-  'org.settings_updated': 'Settings Updated',
-  'storage.config_updated': 'Storage Config Updated',
-  'storage.backend_switched': 'Storage Backend Switched',
-  'sso.config_updated': 'SSO Config Updated',
-  'integration.config_saved': 'Integration Configured',
-  'integration.enabled': 'Integration Enabled',
-  'integration.disabled': 'Integration Disabled',
-  'integration.tested': 'Connection Tested',
-  'crowdstrike.contain_host': 'Host Contained',
-  'azuread.revoke_sessions': 'Sessions Revoked',
-  'azuread.reset_password': 'Password Reset',
+  'incident.created': 'Incident created',
+  'incident.status_changed': 'Status changed',
+  'incident.severity_changed': 'Severity changed',
+  'incident.assignee_changed': 'Assignee changed',
+  'incident.deleted': 'Incident deleted',
+  'incident.comment_added': 'Comment added',
+  'user.login': 'User login',
+  'user.logout': 'User logout',
+  'user.logout_all': 'Signed out everywhere',
+  'incident.title_changed': 'Incident renamed',
+  'incident.disposition_changed': 'Disposition changed',
+  'incident.source_changed': 'Source changed',
+  'user.created': 'User created',
+  'user.invited': 'User invited',
+  'user.role_changed': 'Role changed',
+  'user.deactivated': 'User deactivated',
+  'user.reactivated': 'User reactivated',
+  'api_key.created': 'API key created',
+  'api_key.revoked': 'API key revoked',
+  'org.settings_updated': 'Settings updated',
+  'storage.config_updated': 'Storage config updated',
+  'storage.backend_switched': 'Storage backend switched',
+  'sso.config_updated': 'SSO config updated',
+  'integration.config_saved': 'Integration configured',
+  'integration.enabled': 'Integration enabled',
+  'integration.disabled': 'Integration disabled',
+  'integration.tested': 'Connection tested',
+  'crowdstrike.contain_host': 'Host contained',
+  'azuread.revoke_sessions': 'Sessions revoked',
+  'azuread.reset_password': 'Password reset',
 }
 
 const CATEGORIES = [
@@ -52,8 +52,8 @@ const CATEGORIES = [
   { key: 'auth', label: 'Auth' },
   { key: 'settings', label: 'Settings' },
   { key: 'integrations', label: 'Integrations' },
-  { key: 'api_keys', label: 'API Keys' },
-  { key: 'high_risk', label: 'High Risk' },
+  { key: 'api_keys', label: 'API keys' },
+  { key: 'high_risk', label: 'High risk' },
 ] as const
 
 function isHighRisk(action: string) {
@@ -108,11 +108,9 @@ export function AuditLogPage() {
 
   const tableHeaderStyle: React.CSSProperties = {
     padding: '10px 14px',
-    fontSize: 11,
-    fontWeight: 600,
+    fontSize: 12,
+    fontWeight: 500,
     color: 'var(--text-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
     textAlign: 'left',
     borderBottom: '1px solid var(--border)',
     background: 'var(--bg-elevated)',
@@ -223,7 +221,7 @@ export function AuditLogPage() {
                   <th style={tableHeaderStyle}>User / Key</th>
                   <th style={tableHeaderStyle}>Action</th>
                   <th style={tableHeaderStyle}>Entity</th>
-                  <th style={tableHeaderStyle}>IP Address</th>
+                  <th style={tableHeaderStyle}>IP address</th>
                 </tr>
               </thead>
               <tbody>
@@ -275,7 +273,7 @@ export function AuditLogPage() {
                             {highRisk && (
                               <span
                                 className="chip chip-yellow"
-                                style={{ fontSize: 10 }}
+                                style={{ fontSize: 11 }}
                                 title="High risk action"
                               >
                                 <FaTriangleExclamation size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 3 }} />HIGH RISK
@@ -367,7 +365,7 @@ export function AuditLogPage() {
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
       <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
-        Audit Log
+        Audit log
       </div>
 
       <div>{inner}</div>

@@ -12,7 +12,6 @@ import { useUIStore } from '@/stores/uiStore'
 import { Modal } from '@/components/common/Modal'
 import { ROLE_LABELS, ROLE_COLORS } from '@/types/admin'
 import type { OrgUser } from '@/types/admin'
-import { FaUsers } from 'react-icons/fa6'
 
 function ConfirmDeactivateModal({
   user,
@@ -24,7 +23,7 @@ function ConfirmDeactivateModal({
   onClose: () => void
 }) {
   return (
-    <Modal open onClose={onClose} title="Deactivate User" size="sm">
+    <Modal open onClose={onClose} title="Deactivate user" size="sm">
       <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>
         Are you sure you want to deactivate{' '}
         <strong style={{ color: 'var(--text-primary)' }}>{user.full_name}</strong>? They will lose
@@ -60,16 +59,14 @@ function InviteModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal open onClose={onClose} title="Invite Team Member" size="sm">
+    <Modal open onClose={onClose} title="Invite team member" size="sm">
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <label
             style={{
-              fontSize: 11,
-              fontWeight: 600,
+              fontSize: 12,
+              fontWeight: 500,
               color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
               marginBottom: 6,
               display: 'block',
             }}
@@ -90,11 +87,9 @@ function InviteModal({ onClose }: { onClose: () => void }) {
         <div>
           <label
             style={{
-              fontSize: 11,
-              fontWeight: 600,
+              fontSize: 12,
+              fontWeight: 500,
               color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
               marginBottom: 6,
               display: 'block',
             }}
@@ -109,7 +104,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
             >
               <option value="viewer">Viewer</option>
               <option value="analyst">Analyst</option>
-              <option value="senior_analyst">Senior Analyst</option>
+              <option value="senior_analyst">Senior analyst</option>
             </select>
           </div>
         </div>
@@ -123,7 +118,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
             className="btn btn-accent btn-sm"
             disabled={sendInvite.isPending}
           >
-            {sendInvite.isPending ? 'Sending…' : 'Send Invite'}
+            {sendInvite.isPending ? 'Sending…' : 'Send invite'}
           </button>
         </div>
       </form>
@@ -186,11 +181,9 @@ export function TeamPage() {
 
   const tableHeaderStyle: React.CSSProperties = {
     padding: '10px 16px',
-    fontSize: 11,
-    fontWeight: 600,
+    fontSize: 12,
+    fontWeight: 500,
     color: 'var(--text-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
     textAlign: 'left',
     borderBottom: '1px solid var(--border)',
     background: 'var(--bg-elevated)',
@@ -217,10 +210,10 @@ export function TeamPage() {
         <h2
           style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}
         >
-          <FaUsers size={24} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 8 }} />Team Members
+          Team members
         </h2>
         <button className="btn btn-accent btn-sm" onClick={() => setShowInviteModal(true)}>
-          + Invite User
+          Invite user
         </button>
       </div>
 
@@ -243,7 +236,7 @@ export function TeamPage() {
             color: 'var(--text-primary)',
           }}
         >
-          Active Members ({users.filter((u) => u.is_active).length})
+          Active members ({users.filter((u) => u.is_active).length})
         </div>
 
         {usersLoading ? (
@@ -267,14 +260,13 @@ export function TeamPage() {
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td style={tableCellStyle}>
-                      <span style={{ fontWeight: 600 }}>{u.full_name}</span>
+                      <span style={{ fontWeight: 500 }}>{u.full_name}</span>
                       {u.id === currentUser?.id && (
                         <span
                           style={{
                             marginLeft: 8,
-                            fontSize: 10,
-                            color: 'var(--accent)',
-                            fontWeight: 600,
+                            fontSize: 12,
+                            color: 'var(--text-muted)',
                           }}
                         >
                           (you)
@@ -296,7 +288,7 @@ export function TeamPage() {
                             >
                               <option value="viewer">Viewer</option>
                               <option value="analyst">Analyst</option>
-                              <option value="senior_analyst">Senior Analyst</option>
+                              <option value="senior_analyst">Senior analyst</option>
                               <option value="admin">Admin</option>
                             </select>
                           </div>
@@ -340,11 +332,11 @@ export function TeamPage() {
                               setPendingRole(u.role)
                             }}
                           >
-                            Edit Role
+                            Edit role
                           </button>
                         )}
                         <button
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-ghost btn-sm btn-ghost-danger"
                           disabled={u.id === currentUser?.id || !u.is_active}
                           onClick={() => setDeactivateTarget(u)}
                           title={u.id === currentUser?.id ? 'Cannot deactivate yourself' : ''}
@@ -379,7 +371,7 @@ export function TeamPage() {
             color: 'var(--text-primary)',
           }}
         >
-          Pending Invitations ({invites.filter((i) => !i.accepted_at).length})
+          Pending invitations ({invites.filter((i) => !i.accepted_at).length})
         </div>
 
         {invitesLoading ? (
@@ -426,7 +418,7 @@ export function TeamPage() {
                             Resend
                           </button>
                           <button
-                            className="btn btn-danger btn-sm"
+                            className="btn btn-ghost btn-sm btn-ghost-danger"
                             onClick={() => handleRevoke(invite.id)}
                           >
                             Revoke

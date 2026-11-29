@@ -66,13 +66,13 @@ export function APIKeysSection() {
         }}
       >
         <div>
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><FaKey size={20} aria-hidden="true" /> API Keys</p>
+          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}><FaKey size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} /> API keys</p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
             Used by external tools to create cases in IRDoc.
           </p>
         </div>
         <Button variant="accent" size="sm" onClick={() => setShowCreate(true)}>
-          + Create API Key
+          Create API key
         </Button>
       </div>
 
@@ -96,9 +96,7 @@ export function APIKeysSection() {
                     textAlign: 'left',
                     padding: '10px 20px',
                     color: 'var(--text-muted)',
-                    fontSize: 11,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
+                    fontSize: 12,
                     borderBottom: '1px solid var(--border)',
                     background: 'var(--bg-elevated)',
                   }}
@@ -126,8 +124,8 @@ export function APIKeysSection() {
                     padding: '12px 20px',
                     borderBottom: '1px solid var(--border-subtle)',
                     fontFamily: 'var(--font-mono)',
-                    color: 'var(--accent)',
-                    fontSize: 11,
+                    color: 'var(--text-secondary)',
+                    fontSize: 12,
                   }}
                 >
                   {key.key_prefix}…
@@ -140,7 +138,7 @@ export function APIKeysSection() {
                 >
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                     {key.scopes.map((s) => (
-                      <span key={s} className="chip chip-blue" style={{ fontSize: 10 }}>
+                      <span key={s} className="chip chip-muted">
                         {s}
                       </span>
                     ))}
@@ -182,11 +180,9 @@ export function APIKeysSection() {
           <div>
             <label
               style={{
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
                 marginBottom: 6,
                 display: 'block',
               }}
@@ -205,11 +201,9 @@ export function APIKeysSection() {
           <div>
             <label
               style={{
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
                 marginBottom: 10,
                 display: 'block',
               }}
@@ -243,8 +237,8 @@ export function APIKeysSection() {
                     <span
                       style={{
                         fontFamily: 'var(--font-mono)',
-                        fontSize: 11,
-                        color: 'var(--accent)',
+                        fontSize: 12,
+                        color: 'var(--text-primary)',
                       }}
                     >
                       {scope.value}
@@ -264,7 +258,7 @@ export function APIKeysSection() {
               loading={createKey.isPending}
               disabled={!newName.trim() || newScopes.size === 0}
             >
-              Create Key
+              Create key
             </Button>
           </div>
         </div>
@@ -297,7 +291,7 @@ export function APIKeysSection() {
             padding: 12,
             fontFamily: 'var(--font-mono)',
             fontSize: 13,
-            color: 'var(--accent)',
+            color: 'var(--text-primary)',
             wordBreak: 'break-all',
             marginBottom: 16,
           }}

@@ -41,7 +41,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal open onClose={onClose} title="Invite Team Member" size="sm">
+    <Modal open onClose={onClose} title="Invite team member" size="sm">
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <label style={labelStyle}>Email</label>
@@ -61,7 +61,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
             <select className="form-input" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="viewer">Viewer</option>
               <option value="analyst">Analyst</option>
-              <option value="senior_analyst">Senior Analyst</option>
+              <option value="senior_analyst">Senior analyst</option>
             </select>
           </div>
         </div>
@@ -70,7 +70,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
             Cancel
           </button>
           <button type="submit" className="btn btn-accent btn-sm" disabled={sendInvite.isPending}>
-            {sendInvite.isPending ? 'Sending…' : 'Send Invite'}
+            {sendInvite.isPending ? 'Sending…' : 'Send invite'}
           </button>
         </div>
       </form>
@@ -90,7 +90,7 @@ function ConfirmDeactivateModal({
   onClose: () => void
 }) {
   return (
-    <Modal open onClose={onClose} title="Deactivate User" size="sm">
+    <Modal open onClose={onClose} title="Deactivate user" size="sm">
       <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>
         Are you sure you want to deactivate{' '}
         <strong style={{ color: 'var(--text-primary)' }}>{user.full_name}</strong>? They will lose
@@ -111,11 +111,9 @@ function ConfirmDeactivateModal({
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
 const labelStyle: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 600,
+  fontSize: 12,
+  fontWeight: 500,
   color: 'var(--text-muted)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
   marginBottom: 6,
   display: 'block',
 }
@@ -141,11 +139,9 @@ const cardHeaderStyle: React.CSSProperties = {
 
 const tableHeaderStyle: React.CSSProperties = {
   padding: '10px 16px',
-  fontSize: 11,
-  fontWeight: 600,
+  fontSize: 12,
+  fontWeight: 500,
   color: 'var(--text-muted)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
   textAlign: 'left',
   borderBottom: '1px solid var(--border)',
   background: 'var(--bg-elevated)',
@@ -304,7 +300,7 @@ export function OrgSettingsPage() {
   }
 
   const AUTH_OPTIONS: { id: AuthSource; icon: IconType; label: string; desc: string }[] = [
-    { id: 'local',  icon: FaUserLock, label: 'Local Users',        desc: 'Managed manually in the Team section' },
+    { id: 'local',  icon: FaUserLock, label: 'Local users',        desc: 'Managed manually in the Team section' },
     { id: 'azure',  icon: FaMicrosoft, label: 'Entra ID / Azure AD', desc: 'Import users from Azure Active Directory' },
     { id: 'onprem', icon: FaBuildingUser, label: 'On-Premises AD',      desc: 'Planned: not available yet' },
   ]
@@ -312,7 +308,7 @@ export function OrgSettingsPage() {
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
       <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
-        Organisation Settings
+        Organisation settings
       </div>
 
       <div style={{ maxWidth: 1020 }}>
@@ -325,7 +321,7 @@ export function OrgSettingsPage() {
           ) : (
             <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={labelStyle}>Organisation Name</label>
+                <label style={labelStyle}>Organisation name</label>
                 <input
                   type="text"
                   className="form-input"
@@ -343,11 +339,11 @@ export function OrgSettingsPage() {
           )}
         </div>
 
-        {/* ── Team Members ── */}
+        {/* ── Team members ── */}
         <div style={cardStyle}>
           <div style={cardHeaderStyle}>
             <span style={{ flex: 1 }}>
-              Team Members
+              Team members
               <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
                 ({users.filter((u) => u.is_active).length} active)
               </span>
@@ -357,7 +353,7 @@ export function OrgSettingsPage() {
               className="btn btn-accent btn-sm"
               onClick={() => setShowInviteModal(true)}
             >
-              + Invite User
+              Invite user
             </button>
           </div>
 
@@ -384,9 +380,9 @@ export function OrgSettingsPage() {
                   {users.map((u) => (
                     <tr key={u.id}>
                       <td style={tableCellStyle}>
-                        <span style={{ fontWeight: 600 }}>{u.full_name}</span>
+                        <span style={{ fontWeight: 500 }}>{u.full_name}</span>
                         {u.id === currentUser?.id && (
-                          <span style={{ marginLeft: 8, fontSize: 10, color: 'var(--accent)', fontWeight: 600 }}>
+                          <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-muted)' }}>
                             (you)
                           </span>
                         )}
@@ -406,7 +402,7 @@ export function OrgSettingsPage() {
                               >
                                 <option value="viewer">Viewer</option>
                                 <option value="analyst">Analyst</option>
-                                <option value="senior_analyst">Senior Analyst</option>
+                                <option value="senior_analyst">Senior analyst</option>
                                 <option value="admin">Admin</option>
                               </select>
                             </div>
@@ -461,7 +457,7 @@ export function OrgSettingsPage() {
                               className="btn btn-ghost btn-sm"
                               onClick={() => { setEditingRoleId(u.id); setPendingRole(u.role) }}
                             >
-                              Edit Role
+                              Edit role
                             </button>
                           )}
                           {u.mfa_enabled && u.auth_provider !== 'oidc' && (
@@ -477,7 +473,7 @@ export function OrgSettingsPage() {
                           )}
                           <button
                             type="button"
-                            className="btn btn-danger btn-sm"
+                            className="btn btn-ghost btn-sm btn-ghost-danger"
                             disabled={u.id === currentUser?.id || !u.is_active}
                             onClick={() => setDeactivateTarget(u)}
                             title={u.id === currentUser?.id ? 'Cannot deactivate yourself' : ''}
@@ -500,13 +496,11 @@ export function OrgSettingsPage() {
                 padding: '10px 20px',
                 borderTop: '1px solid var(--border)',
                 fontSize: 12,
-                fontWeight: 600,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
                 background: 'var(--bg-elevated)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
               }}>
-                Pending Invitations ({invites.filter((i) => !i.accepted_at).length})
+                Pending invitations ({invites.filter((i) => !i.accepted_at).length})
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -537,7 +531,7 @@ export function OrgSettingsPage() {
                             <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleResend(invite.email, invite.role)}>
                               Resend
                             </button>
-                            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleRevoke(invite.id)}>
+                            <button type="button" className="btn btn-ghost btn-sm btn-ghost-danger" onClick={() => handleRevoke(invite.id)}>
                               Revoke
                             </button>
                           </div>
@@ -553,7 +547,7 @@ export function OrgSettingsPage() {
 
         {/* ── User Authentication ── */}
         <div style={cardStyle}>
-          <div style={cardHeaderStyle}>User Authentication</div>
+          <div style={cardHeaderStyle}>User authentication</div>
           <div style={{ padding: 20 }}>
 
             {/* Radio cards */}
@@ -620,10 +614,10 @@ export function OrgSettingsPage() {
                     alignItems: 'center',
                     gap: 8,
                   }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
-                      Break-Glass Admin
+                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }}>
+                      Break-glass admin
                     </span>
-                    <span className="chip chip-red" style={{ fontSize: 10 }}>Always active</span>
+                    <span className="chip chip-muted">Always active</span>
                   </div>
                   <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{
@@ -651,7 +645,7 @@ export function OrgSettingsPage() {
                       className="btn btn-ghost btn-sm"
                       onClick={() => addToast('Break-glass password rotation requires CLI access', 'info')}
                     >
-                      Rotate Password
+                      Rotate password
                     </button>
                   </div>
                 </div>
@@ -671,7 +665,7 @@ export function OrgSettingsPage() {
                 gap: 12,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow, #facc15)', flexShrink: 0 }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow)', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Entra ID / Azure AD</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
@@ -703,7 +697,7 @@ export function OrgSettingsPage() {
                 gap: 12,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow, #facc15)', flexShrink: 0 }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow)', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>On-Premises AD / LDAP: planned</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
@@ -745,7 +739,7 @@ export function OrgSettingsPage() {
         <form onSubmit={handleSave}>
           {/* Registration Policy */}
           <div style={cardStyle}>
-            <div style={cardHeaderStyle}>Registration Policy</div>
+            <div style={cardHeaderStyle}>Registration policy</div>
             <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
                 <input
@@ -757,7 +751,7 @@ export function OrgSettingsPage() {
                 />
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Open Registration
+                    Open registration
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                     Anyone with access to the URL can create an account
@@ -774,7 +768,7 @@ export function OrgSettingsPage() {
                 />
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Invite Only
+                    Invite only
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                     New users can only join via an invitation link
@@ -826,7 +820,7 @@ export function OrgSettingsPage() {
 
           {/* Custom Branding */}
           <div style={{ ...cardStyle, marginBottom: 24 }}>
-            <div style={cardHeaderStyle}>Custom Branding</div>
+            <div style={cardHeaderStyle}>Custom branding</div>
             <div style={{ padding: 20 }}>
               <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                 Upload your logo, set custom colours, and add a branded header to all reports.
@@ -843,7 +837,7 @@ export function OrgSettingsPage() {
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Accent Colour</label>
+                  <label style={labelStyle}>Accent colour</label>
                   <input
                     type="color"
                     className="form-input"
@@ -861,7 +855,7 @@ export function OrgSettingsPage() {
             className="btn btn-accent"
             disabled={updateOrg.isPending || isLoading}
           >
-            {updateOrg.isPending ? 'Saving…' : 'Save Changes'}
+            {updateOrg.isPending ? 'Saving…' : 'Save changes'}
           </button>
         </form>
       </div>

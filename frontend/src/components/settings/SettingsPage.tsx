@@ -27,16 +27,16 @@ function SettingsSection({
       style={{
         background: 'var(--bg-surface)',
         border: '1px solid var(--border)',
-        borderRadius: 12,
+        borderRadius: 'var(--radius-card)',
         overflow: 'hidden',
         marginBottom: 16,
       }}
     >
       <div
         style={{
-          padding: '14px 20px',
+          padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: 600,
           color: 'var(--text-primary)',
           display: 'flex',
@@ -153,7 +153,7 @@ export function SettingsPage() {
         Settings
       </div>
       {/* Security */}
-      <SettingsSection icon={FaLock} title="Two-Factor Authentication">
+      <SettingsSection icon={FaLock} title="Two-factor authentication">
         {user?.mfa_enabled ? (
           <>
             <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -211,7 +211,7 @@ export function SettingsPage() {
             <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user?.email}</p>
             <p
               className="chip chip-blue"
-              style={{ marginTop: 6, display: 'inline-flex', fontSize: 10 }}
+              style={{ marginTop: 8, display: 'inline-flex' }}
             >
               {user?.role.replace('_', ' ')}
             </p>
@@ -263,7 +263,7 @@ export function SettingsPage() {
                 loading={changePassword.isPending}
                 style={{ alignSelf: 'flex-start' }}
               >
-                Update Password
+                Update password
               </Button>
             </div>
           </form>
@@ -309,12 +309,12 @@ export function SettingsPage() {
       <SettingsSection icon={FaCircleInfo} title="About IRDoc">
         <div style={{ padding: '16px 20px', fontSize: 13, color: 'var(--text-muted)' }}>
           <p>
-            <strong style={{ color: 'var(--text-primary)' }}>IRDoc</strong> - Open-Core Incident
-            Response Documentation Platform
+            <strong style={{ color: 'var(--text-primary)' }}>IRDoc</strong> - open-core incident
+            response documentation platform
           </p>
           <p style={{ marginTop: 8 }}>
             Licensed under{' '}
-            <span style={{ color: 'var(--accent)' }}>AGPL-3.0</span>.
+            <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>AGPL-3.0</span>
           </p>
           <p style={{ marginTop: 8 }}>
             <VersionBadge />
