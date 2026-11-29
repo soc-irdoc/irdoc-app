@@ -213,7 +213,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
               className="form-input form-select"
               value={entryType}
               onChange={(e) => setEntryType(e.target.value as EntryType)}
-              style={{ fontFamily: 'Syne, sans-serif' }}
+              style={{ fontFamily: 'var(--font-sans)' }}
             >
               {ENTRY_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>{t.label}</option>
@@ -321,7 +321,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
-          style={{ minHeight: 90, fontFamily: 'JetBrains Mono, monospace', lineHeight: 1.6 }}
+          style={{ minHeight: 90, fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}
         />
       </div>
 

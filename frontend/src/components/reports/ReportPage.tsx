@@ -246,7 +246,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
       {/* Header */}
       <div style={{ marginBottom: '24px' }}>
         {/* Same header as the other incident tabs (Summary, Timeline, IOCs) - #144 */}
-        <h2 style={{ fontSize: 18, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 4 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 4 }}>
           <FaFileLines size={24} aria-hidden="true" /> Reports
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
@@ -258,7 +258,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
       {/* Report Templates */}
       <section style={{ marginBottom: '36px' }}>
         <h3 style={{
-          fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)',
+          fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)',
           textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '14px',
         }}>
           Generate a Report
@@ -358,7 +358,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
       {/* Generated Reports */}
       <section>
         <h3 style={{
-          fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)',
+          fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)',
           textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '14px',
         }}>
           Generated Reports
@@ -389,7 +389,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                         padding: '10px 14px',
                         textAlign: 'left',
                         fontSize: '11px',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color: 'var(--text-secondary)',
                         textTransform: 'uppercase',
                         letterSpacing: '0.06em',

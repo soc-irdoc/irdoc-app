@@ -33,7 +33,7 @@ function SectionCard({
           padding: '14px 20px',
           borderBottom: '1px solid var(--border)',
           fontSize: 13,
-          fontWeight: 700,
+          fontWeight: 600,
           color: 'var(--text-primary)',
         }}
       >
@@ -198,7 +198,7 @@ export function BackupsPage() {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif', marginBottom: 24 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 24 }}>
         Backups
       </div>
 

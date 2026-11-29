@@ -46,7 +46,7 @@ export function Modal({ open = true, onClose, title, children, size = 'md', maxW
           style={{ borderBottom: '1px solid var(--border)' }}
         >
           <h2
-            className="text-base font-bold"
+            className="text-base font-semibold"
             style={{ color: 'var(--text-primary)' }}
           >
             {title}

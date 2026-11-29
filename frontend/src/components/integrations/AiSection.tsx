@@ -12,7 +12,7 @@ const subLabel = (text: string, optional = false) => (
 
 const subCard = (title: string, children: React.ReactNode) => (
   <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
-    <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>{title}</div>
+    <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</div>
     <div style={{ padding: 16 }}>{children}</div>
   </div>
 )
@@ -110,7 +110,7 @@ export function AiSection() {
 
   return (
     <div style={{ marginBottom: 32 }} id="ai-section">
-      <h3 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
         AI
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
@@ -130,7 +130,7 @@ export function AiSection() {
             <FaRobot size={20} aria-hidden="true" />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Local AI (Ollama)</p>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Local AI (Ollama)</p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>Air-gapped, evidence-grounded report generation - no cloud required</p>
           </div>
           <ToggleSwitch

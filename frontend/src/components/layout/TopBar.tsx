@@ -64,7 +64,7 @@ function PresenceAvatars({ incidentId }: { incidentId: string }) {
             width: 24, height: 24, borderRadius: '50%',
             background: COLORS[i % COLORS.length],
             color: '#fff',
-            fontSize: 9, fontWeight: 700,
+            fontSize: 9, fontWeight: 600,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
             marginLeft: i > 0 ? -6 : 0,
@@ -82,7 +82,7 @@ function PresenceAvatars({ incidentId }: { incidentId: string }) {
             background: 'var(--bg-elevated)',
             border: '2px solid var(--border)',
             color: 'var(--text-muted)',
-            fontSize: 9, fontWeight: 700,
+            fontSize: 9, fontWeight: 600,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             marginLeft: -6,
           }}
@@ -223,7 +223,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
           disabled={updateIncident.isPending}
           aria-label="Change severity"
           style={{
-            fontFamily: 'JetBrains Mono, monospace',
+            fontFamily: 'var(--font-mono)',
             fontSize: 11,
             cursor: 'pointer',
             appearance: 'none',
@@ -238,7 +238,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
         {/* Incident ref */}
         <span
           style={{
-            fontFamily: 'JetBrains Mono, monospace',
+            fontFamily: 'var(--font-mono)',
             fontSize: 12,
             color: 'var(--text-muted)',
           }}
@@ -310,7 +310,7 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
             <div style={{
               width: 22, height: 22, borderRadius: '50%',
               background: 'var(--accent)', color: '#fff',
-              fontSize: 9, fontWeight: 700,
+              fontSize: 9, fontWeight: 600,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
             }}>
@@ -389,11 +389,11 @@ export function TopBar({ incident, activeSection, onSectionChange }: TopBarProps
               borderBottom: `2px solid ${activeSection === sec.key ? 'var(--accent)' : 'transparent'}`,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
-              transition: 'all 0.15s',
+              transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              fontFamily: 'Syne, sans-serif',
+              fontFamily: 'var(--font-sans)',
             }}
           >
             <sec.icon size={14} aria-hidden="true" style={{ flexShrink: 0 }} /> {sec.label}

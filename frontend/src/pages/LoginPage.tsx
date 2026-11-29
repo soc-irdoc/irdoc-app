@@ -119,9 +119,9 @@ export function LoginPage() {
           <BrandLogo size={72} style={{ display: 'block', margin: '0 auto 16px' }} />
           <h1
             style={{
-              fontFamily: 'Syne, sans-serif',
+              fontFamily: 'var(--font-sans)',
               fontSize: 32,
-              fontWeight: 800,
+              fontWeight: 600,
               color: 'var(--text-primary)',
               letterSpacing: '-0.03em',
               marginBottom: 6,
@@ -149,7 +149,7 @@ export function LoginPage() {
           {needsSetup ? (
             /* First-run setup */
             <form onSubmit={handleSetup} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
                 Initial Setup
               </h2>
               <input

@@ -329,7 +329,7 @@ export default function ReportTemplateBuilder({ blocks, onChange, onPreview }: P
 
       {/* ── Block Library ── */}
       <div style={{ width: '220px', flexShrink: 0, padding: '16px 12px', overflowY: 'auto' }}>
-        <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px', padding: '0 4px' }}>
+        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px', padding: '0 4px' }}>
           Available Blocks
         </div>
         {BLOCK_LIBRARY.map((entry) => (

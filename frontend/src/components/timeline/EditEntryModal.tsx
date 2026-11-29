@@ -217,7 +217,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
                 className="form-input form-select"
                 value={entryType}
                 onChange={(e) => setEntryType(e.target.value as EntryType)}
-                style={{ fontFamily: 'Syne, sans-serif' }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 {ENTRY_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -267,7 +267,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={5}
-            style={{ minHeight: 100, fontFamily: 'JetBrains Mono, monospace', lineHeight: 1.6 }}
+            style={{ minHeight: 100, fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}
           />
         </div>
 
@@ -288,7 +288,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
                     border: '1px solid var(--border)',
                     borderRadius: 6,
                     fontSize: 11,
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'var(--font-mono)',
                     color: 'var(--text-secondary)',
                   }}
                 >

@@ -33,7 +33,7 @@ export function SourceSelect({
         required={required}
         disabled={disabled}
         aria-label={ariaLabel}
-        style={{ fontFamily: 'Syne, sans-serif' }}
+        style={{ fontFamily: 'var(--font-sans)' }}
       >
         <option value="" disabled>{placeholder}</option>
         {INCIDENT_SOURCES.map((s) => (

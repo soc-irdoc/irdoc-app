@@ -165,7 +165,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         {/* Same header as the other incident tabs (Summary, Timeline, IOCs, Reports) - #144 */}
-        <h2 style={{ fontSize: 18, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', margin: 0 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', margin: 0 }}>
           <FaBoxArchive size={24} aria-hidden="true" /> Evidence Register
         </h2>
         <div style={{ display: 'flex', gap: 4 }} role="tablist" aria-label="Evidence view">
@@ -335,7 +335,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                             <span style={{ color: 'var(--text-secondary)' }}>Incident</span>
                           )}
                         </td>
-                        <td style={{ ...cellStyle, fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}>{f.mime_type ?? 'unknown'}</td>
+                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: 11 }}>{f.mime_type ?? 'unknown'}</td>
                         <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{f.file_size != null ? fileSize(f.file_size) : '-'}</td>
                         <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>
                           <code title={f.sha256} style={{ fontSize: 11 }}>{f.sha256.slice(0, 12)}…</code>
@@ -391,7 +391,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                 <td style={{ ...cellStyle, wordBreak: 'break-all' }}>
                   <button
                     type="button"
-                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', textAlign: 'left', fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}
+                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-mono)', fontSize: 11 }}
                     onClick={() => navigate(`/incidents/${incidentId}/iocs?ioc=${ioc.id}`)}
                   >
                     {ioc.value}

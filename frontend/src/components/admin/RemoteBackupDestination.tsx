@@ -148,7 +148,7 @@ export function RemoteBackupDestination({ kind }: Props) {
           ) : (
             <>
               <Field id="sftp-key" label="Private key (OpenSSH / PEM)">
-                <textarea id="sftp-key" className="form-input" rows={4} style={{ ...inputStyle, fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}
+                <textarea id="sftp-key" className="form-input" rows={4} style={{ ...inputStyle, fontFamily: 'var(--font-mono)', fontSize: 11 }}
                   placeholder={secretPlaceholder(saved?.private_key_set)} value={sftp.private_key}
                   onChange={(e) => setSftp({ ...sftp, private_key: e.target.value })} />
               </Field>

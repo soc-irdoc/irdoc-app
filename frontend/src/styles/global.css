@@ -4,12 +4,9 @@
    Self-hosting also keeps the CSP free of third-party style/font origins.
    Each file declares every Google subset with unicode-range, so browsers
    still download only the glyph ranges a page actually uses. */
-@import '@fontsource/syne/400.css';
-@import '@fontsource/syne/500.css';
-@import '@fontsource/syne/600.css';
-@import '@fontsource/syne/700.css';
-@import '@fontsource/syne/800.css';
-@import '@fontsource/jetbrains-mono/300.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/600.css';
@@ -17,6 +14,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── DESIGN TOKENS (theme-independent) ────────────────── */
+/* Interface text in IBM Plex Sans; timestamps, hashes, IOCs and figures in
+   JetBrains Mono. Weights stay at 400/500/600: hierarchy comes from size
+   and colour, not weight. Spacing sits on a 4px grid. */
+:root {
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  --fs-xs:   11px;
+  --fs-sm:   12px;
+  --fs-base: 13px;
+  --fs-md:   14px;
+  --fs-lg:   16px;
+  --fs-xl:   20px;
+  --fs-2xl:  28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm:      6px;
+  --radius-control: 8px;
+  --radius-card:    12px;
+  --radius-panel:   16px;
+
+  --ease:     cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+}
 
 /* ── THEME TOKENS ─────────────────────────────────────── */
 :root[data-theme="dark"] {
@@ -31,7 +62,6 @@
   --text-muted:    #484f58;
   --accent:        #f97316;
   --accent-dim:    rgba(249,115,22,0.14);
-  --accent-glow:   rgba(249,115,22,0.25);
   --green:         #3fb950;
   --green-dim:     rgba(63,185,80,0.16);
   --crimson:       #b62324;
@@ -46,7 +76,7 @@
   --purple-dim:    rgba(188,140,255,0.16);
   --scrollbar:     #2a3344;
   --shadow:        0 4px 24px rgba(0,0,0,0.4);
-  --shadow-accent: 0 0 0 1px var(--accent), 0 4px 20px rgba(249,115,22,0.15);
+  --shadow-accent: 0 0 0 1px var(--accent), var(--shadow);
 }
 
 :root[data-theme="light"] {
@@ -61,7 +91,6 @@
   --text-muted:    #9ea7b3;
   --accent:        #e8590c;
   --accent-dim:    rgba(232,89,12,0.08);
-  --accent-glow:   rgba(232,89,12,0.2);
   --green:         #1a7f37;
   --green-dim:     rgba(26,127,55,0.1);
   --crimson:       #82071e;
@@ -76,7 +105,7 @@
   --purple-dim:    rgba(130,80,223,0.1);
   --scrollbar:     #d0d7de;
   --shadow:        0 4px 24px rgba(0,0,0,0.08);
-  --shadow-accent: 0 0 0 1px var(--accent), 0 4px 20px rgba(232,89,12,0.12);
+  --shadow-accent: 0 0 0 1px var(--accent), var(--shadow);
 }
 
 /* ── BASE RESET ────────────────────────────────────────── */
@@ -91,13 +120,24 @@ html {
 }
 
 body {
-  font-family: 'Syne', sans-serif;
-  background: radial-gradient(ellipse at 60% 0%, rgba(249,115,22,0.04) 0%, transparent 60%), var(--bg-base);
+  font-family: var(--font-sans);
+  background: var(--bg-base);
   color: var(--text-primary);
   height: 100%;
   font-size: 14px;
-  transition: background 0.25s, color 0.25s;
+  transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Figures that sit in columns or change in place */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus everywhere, inside the palette */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 #root {
@@ -120,7 +160,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-primary);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   padding: 8px 12px;
   outline: none;
@@ -145,17 +185,22 @@ textarea.form-input {
 /* ── BUTTONS ───────────────────────────────────────────── */
 .btn {
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  font-family: 'Syne', sans-serif;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-weight: 500;
   font-size: 13px;
-  padding: 7px 14px;
-  transition: all 0.15s;
+  padding: 8px 16px;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -169,8 +214,7 @@ textarea.form-input {
 }
 
 .btn-accent:hover:not(:disabled) {
-  filter: brightness(1.1);
-  box-shadow: 0 0 14px var(--accent-glow);
+  background: color-mix(in srgb, var(--accent) 88%, #000);
 }
 
 .btn-ghost {
@@ -196,7 +240,7 @@ textarea.form-input {
 }
 
 .btn-sm {
-  padding: 5px 10px;
+  padding: 4px 12px;
   font-size: 12px;
 }
 
@@ -213,7 +257,7 @@ textarea.form-input {
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  transition: all 0.15s;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .icon-btn:hover {
@@ -237,10 +281,10 @@ textarea.form-input {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
-  font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-family: var(--font-mono);
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -299,7 +343,7 @@ textarea.form-input {
 }
 
 .animate-slide-in {
-  animation: slideIn 0.25s ease;
+  animation: slideIn var(--dur-base) var(--ease);
 }
 
 /* ── FADE IN ───────────────────────────────────────────── */
@@ -309,27 +353,17 @@ textarea.form-input {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--dur-base) var(--ease);
 }
 
 /* ── ENTER UP (login form, modals) ─────────────────────── */
 @keyframes enterUp {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 .animate-enter-up {
-  animation: enterUp 0.4s ease-out;
-}
-
-/* ── PULSE ACCENT (active nav) ─────────────────────────── */
-@keyframes pulseAccent {
-  0%, 100% { background-color: rgba(249,115,22,0.14); }
-  50%       { background-color: rgba(249,115,22,0.22); }
-}
-
-.animate-pulse-accent {
-  animation: pulseAccent 3s ease-in-out infinite;
+  animation: enterUp 280ms var(--ease);
 }
 
 @keyframes shake {
@@ -384,12 +418,10 @@ select.form-input {
 }
 
 .section-label {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-sans);
   display: block;
   margin-bottom: 4px;
 }
@@ -428,7 +460,7 @@ select.form-input {
   color: var(--text-muted);
   cursor: pointer;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-style: normal;
   text-decoration: none;
   transition: background 0.1s, color 0.1s;
@@ -440,7 +472,7 @@ select.form-input {
 }
 
 .tb-btn.active {
-  background: rgba(249, 115, 22, 0.15);
+  background: var(--accent-dim);
   color: var(--accent);
 }
 
@@ -542,7 +574,7 @@ select.form-input {
 
 .tiptap-body .ProseMirror h1 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 8px;
   margin-top: 4px;
@@ -550,7 +582,7 @@ select.form-input {
 
 .tiptap-body .ProseMirror h2 {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 6px;
   margin-top: 4px;
@@ -580,7 +612,7 @@ select.form-input {
 }
 
 .tiptap-body .ProseMirror strong {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -632,7 +664,6 @@ select.form-input {
   color: var(--text-muted);
   pointer-events: none;
   height: 0;
-  font-style: italic;
 }
 
 /* ── INCIDENTS LIST (#126) ─────────────────────────────── */
@@ -652,10 +683,8 @@ select.form-input {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-muted);
 }
 

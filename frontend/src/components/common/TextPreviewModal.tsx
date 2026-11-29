@@ -27,7 +27,7 @@ export function TextPreviewModal({ open, title, text, truncated, loading, onClos
               padding: 12,
               fontSize: 12,
               lineHeight: 1.5,
-              fontFamily: 'JetBrains Mono, monospace',
+              fontFamily: 'var(--font-mono)',
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
               background: 'var(--bg-base)',

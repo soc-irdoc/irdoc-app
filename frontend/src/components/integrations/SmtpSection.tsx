@@ -16,7 +16,7 @@ const subLabel = (text: string, optional = false) => (
 
 const subCard = (title: string, children: React.ReactNode) => (
   <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
-    <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>{title}</div>
+    <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</div>
     <div style={{ padding: 16 }}>{children}</div>
   </div>
 )
@@ -71,12 +71,12 @@ function InvitePreview({ fromName, subjectTemplate, accentColor, logoUrl, footer
       )}
       <div style={{ borderTop: `3px solid ${color}`, paddingTop: 14, marginBottom: 10 }}>
         <div style={{ color: '#999', fontSize: 11, marginBottom: 4 }}>From: {fromName || 'IRDoc Alerts'}</div>
-        <div style={{ fontWeight: 700, fontSize: 14, color: '#1a1a2e', marginBottom: 6 }}>{subject}</div>
+        <div style={{ fontWeight: 600, fontSize: 14, color: '#1a1a2e', marginBottom: 6 }}>{subject}</div>
         <div style={{ color: '#555', marginBottom: 12 }}>
           Admin has invited you to join <strong>{orgName}</strong> on IRDoc - an Incident Response Documentation Platform.
         </div>
         <div style={{ marginBottom: 12 }}>
-          <a href="#" style={{ display: 'inline-block', background: color, color: '#fff', padding: '10px 22px', borderRadius: 6, fontWeight: 700, textDecoration: 'none', fontSize: 12 }}>
+          <a href="#" style={{ display: 'inline-block', background: color, color: '#fff', padding: '10px 22px', borderRadius: 6, fontWeight: 600, textDecoration: 'none', fontSize: 12 }}>
             Accept Invitation
           </a>
         </div>
@@ -197,7 +197,7 @@ export function SmtpSection() {
 
   return (
     <div style={{ marginBottom: 32 }} id="smtp-section">
-      <h3 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
         Email (SMTP)
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
@@ -217,7 +217,7 @@ export function SmtpSection() {
             <FaEnvelope size={20} aria-hidden="true" />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>SMTP Server</p>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>SMTP Server</p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>Outbound email delivery for invites and notifications</p>
           </div>
           <ToggleSwitch

@@ -86,9 +86,9 @@ export default function InviteAcceptPage() {
           <BrandLogo size={72} style={{ display: 'block', margin: '0 auto 16px' }} />
           <h1
             style={{
-              fontFamily: 'Syne, sans-serif',
+              fontFamily: 'var(--font-sans)',
               fontSize: 28,
-              fontWeight: 800,
+              fontWeight: 600,
               color: 'var(--text-primary)',
               marginBottom: 8,
             }}
@@ -124,7 +124,7 @@ export default function InviteAcceptPage() {
               <h2
                 style={{
                   fontSize: 16,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: 'var(--text-primary)',
                   marginBottom: 8,
                 }}
@@ -153,7 +153,7 @@ export default function InviteAcceptPage() {
                 <h2
                   style={{
                     fontSize: 16,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: 'var(--text-primary)',
                     marginBottom: 4,
                   }}

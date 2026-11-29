@@ -5,9 +5,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Syne', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-        sans: ['Syne', 'sans-serif'],
+        display: ['var(--font-sans)'],
+        mono: ['var(--font-mono)'],
+        sans: ['var(--font-sans)'],
       },
       colors: {
         'bg-base':       'var(--bg-base)',
