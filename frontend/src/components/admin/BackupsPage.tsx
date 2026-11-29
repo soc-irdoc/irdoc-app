@@ -96,11 +96,9 @@ async function handleDownload(filename: string) {
 const fieldLabel = (text: string) => (
   <label
     style={{
-      fontSize: 11,
-      fontWeight: 600,
+      fontSize: 12,
+      fontWeight: 500,
       color: 'var(--text-muted)',
-      textTransform: 'uppercase',
-      letterSpacing: '0.5px',
       marginBottom: 6,
       display: 'block',
     }}
@@ -164,19 +162,19 @@ export function BackupsPage() {
     if (!status) return <span style={{ color: 'var(--text-muted)' }}>-</span>
     const styles: Record<string, React.CSSProperties> = {
       success: {
-        background: 'rgba(34,197,94,0.15)',
-        color: 'var(--status-success, #22c55e)',
-        border: '1px solid rgba(34,197,94,0.3)',
+        background: 'var(--green-dim)',
+        color: 'var(--green)',
+        border: '1px solid color-mix(in srgb, var(--green) 40%, transparent)',
       },
       failed: {
-        background: 'rgba(239,68,68,0.15)',
-        color: 'var(--status-error, #ef4444)',
-        border: '1px solid rgba(239,68,68,0.3)',
+        background: 'var(--red-dim)',
+        color: 'var(--red)',
+        border: '1px solid color-mix(in srgb, var(--red) 40%, transparent)',
       },
       running: {
-        background: 'rgba(59,130,246,0.15)',
-        color: 'var(--accent, #3b82f6)',
-        border: '1px solid rgba(59,130,246,0.3)',
+        background: 'var(--blue-dim)',
+        color: 'var(--blue)',
+        border: '1px solid color-mix(in srgb, var(--blue) 40%, transparent)',
       },
     }
     const labels = { success: 'Success', failed: 'Failed', running: 'Running' }
@@ -366,25 +364,25 @@ export function BackupsPage() {
         </SectionCard>
 
         {/* Card 2 - Backup Status */}
-        <SectionCard title="Backup Status">
+        <SectionCard title="Backup status">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
-                  Last Backup
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4 }}>
+                  Last backup
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-primary)' }}>
                   {formatRelative(config?.last_backup_at ?? null)}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4 }}>
                   Status
                 </div>
                 {statusBadge(config?.last_backup_status ?? null)}
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4 }}>
                   Size
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-primary)' }}>
@@ -406,7 +404,7 @@ export function BackupsPage() {
                   style={{
                     fontSize: 12,
                     fontWeight: 600,
-                    color: 'var(--status-error, #ef4444)',
+                    color: 'var(--red)',
                     cursor: 'pointer',
                   }}
                 >
@@ -433,14 +431,14 @@ export function BackupsPage() {
                 onClick={() => triggerBackup.mutate()}
                 disabled={isRunning}
               >
-                {isRunning ? 'Running…' : 'Run Now'}
+                {isRunning ? 'Running…' : 'Run now'}
               </button>
             </div>
           </div>
         </SectionCard>
 
         {/* Card 3 - Backup History */}
-        <SectionCard title="Backup History">
+        <SectionCard title="Backup history">
           {!records || records.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '8px 0' }}>
               No backups yet.
@@ -456,11 +454,9 @@ export function BackupsPage() {
                         textAlign: 'left',
                         padding: '6px 8px',
                         borderBottom: '1px solid var(--border)',
-                        fontSize: 11,
-                        fontWeight: 600,
+                        fontSize: 12,
+                        fontWeight: 500,
                         color: 'var(--text-muted)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
                       }}
                     >
                       {col}
@@ -490,14 +486,14 @@ export function BackupsPage() {
                           fontWeight: 600,
                           ...(record.status === 'success'
                             ? {
-                                background: 'rgba(34,197,94,0.15)',
-                                color: 'var(--status-success, #22c55e)',
-                                border: '1px solid rgba(34,197,94,0.3)',
+                                background: 'var(--green-dim)',
+                                color: 'var(--green)',
+                                border: '1px solid color-mix(in srgb, var(--green) 40%, transparent)',
                               }
                             : {
-                                background: 'rgba(239,68,68,0.15)',
-                                color: 'var(--status-error, #ef4444)',
-                                border: '1px solid rgba(239,68,68,0.3)',
+                                background: 'var(--red-dim)',
+                                color: 'var(--red)',
+                                border: '1px solid color-mix(in srgb, var(--red) 40%, transparent)',
                               }),
                         }}
                       >

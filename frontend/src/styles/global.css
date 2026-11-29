@@ -239,6 +239,14 @@ textarea.form-input {
   color: #fff;
 }
 
+/* Row-level destructive actions: quiet until hovered; the confirm dialog
+   carries the solid .btn-danger */
+.btn-ghost-danger:hover:not(:disabled) {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 50%, transparent);
+  background: var(--red-dim);
+}
+
 .btn-sm {
   padding: 4px 12px;
   font-size: 12px;

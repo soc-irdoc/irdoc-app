@@ -11,7 +11,7 @@ export function ReportsAdminPage() {
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 28 }}>
       <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 6 }}>
-        Report Templates
+        Report templates
       </div>
       <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 28, lineHeight: 1.6 }}>
         Build custom PDF report layouts using the drag-and-drop report builder.
@@ -27,13 +27,13 @@ export function ReportsAdminPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-            <FaLayerGroup size={20} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />Your Templates
+            <FaLayerGroup size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 8, color: 'var(--text-muted)' }} />Your templates
           </h3>
           <button
             className="btn btn-accent btn-sm"
             onClick={() => navigate('/report-templates')}
           >
-            Manage Templates →
+            Manage templates
           </button>
         </div>
 
@@ -88,7 +88,7 @@ export function ReportsAdminPage() {
                       {t.name}
                     </span>
                     {t.is_default && (
-                      <span className="chip chip-green" style={{ fontSize: 10 }}>DEFAULT</span>
+                      <span className="chip chip-muted">DEFAULT</span>
                     )}
                   </div>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>

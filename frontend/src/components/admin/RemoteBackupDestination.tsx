@@ -12,8 +12,7 @@ interface Props {
 
 const inputStyle: React.CSSProperties = { width: '100%' }
 const labelStyle: React.CSSProperties = {
-  fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
-  letterSpacing: '0.5px', marginBottom: 4, display: 'block',
+  fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4, display: 'block',
 }
 const warnStyle: React.CSSProperties = {
   padding: '8px 12px', background: 'var(--yellow-dim)', border: '1px solid var(--yellow)',
