@@ -184,7 +184,7 @@ describe('IncidentListPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /new incident/i }))
     fireEvent.change(screen.getByPlaceholderText(/phishing campaign/i), { target: { value: 'Odd login' } })
-    const create = screen.getByRole('button', { name: 'Create Incident' })
+    const create = screen.getByRole('button', { name: 'Create incident' })
     expect(create).toBeDisabled()
 
     fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'cloud_alert' } })
