@@ -43,7 +43,7 @@ import {
   type SourceFilter,
 } from '@/lib/incidentListQuery'
 import { formatDateTime, formatRelative, getErrorMessage } from '@/lib/utils'
-import { FaArrowDown, FaArrowUp, FaBolt, FaHandPointUp, FaTrashCan } from 'react-icons/fa6'
+import { FaArrowDown, FaArrowUp, FaBolt, FaHandPointUp, FaPlus, FaTrashCan } from 'react-icons/fa6'
 
 function AssigneeDisplay({ incident, onPickUp }: { incident: Incident; onPickUp: (e: React.MouseEvent) => void }) {
   const { assigned_user } = incident
@@ -51,34 +51,34 @@ function AssigneeDisplay({ incident, onPickUp }: { incident: Incident; onPickUp:
     const initials = assigned_user.avatar_initials
       || assigned_user.full_name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={assigned_user.full_name}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }} title={assigned_user.full_name}>
         <div style={{
-          width: 24, height: 24, borderRadius: '50%',
-          background: 'var(--accent)', color: '#fff',
-          fontSize: 10, fontWeight: 600,
+          width: 22, height: 22, borderRadius: '50%',
+          background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-secondary)',
+          fontSize: 11, fontWeight: 500,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
         }}>
           {initials}
         </div>
-        <span className="incident-owner-name incident-truncate" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+        <span className="incident-owner-name incident-truncate" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
           {assigned_user.full_name}
         </span>
       </div>
     )
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-      <span className="incident-owner-name" style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-        - Unassigned
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      <span className="incident-owner-name" style={{ fontSize: 13, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+        Unassigned
       </span>
       <button
         className="btn btn-ghost btn-sm"
         onClick={onPickUp}
         title="Pick up"
-        style={{ fontSize: 11, padding: '2px 8px', flexShrink: 0 }}
+        style={{ fontSize: 12, padding: '2px 8px', flexShrink: 0 }}
       >
-        <FaHandPointUp size={10} aria-hidden="true" />
+        <FaHandPointUp size={12} aria-hidden="true" />
         <span className="incident-pickup-label">Pick up</span>
       </button>
     </div>
@@ -120,7 +120,8 @@ function IncidentRow({
 
   return (
     <div
-      className="incident-row incident-grid animate-slide-in"
+      className="incident-row incident-grid"
+      data-selected={selected}
       role="link"
       tabIndex={0}
       onClick={onOpen}
@@ -149,7 +150,7 @@ function IncidentRow({
       {/* Ref */}
       <span
         className="incident-cell-ref incident-truncate"
-        style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}
+        style={{ fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--text-muted)' }}
       >
         {incident.incident_ref}
       </span>
@@ -159,7 +160,7 @@ function IncidentRow({
         <p
           className="incident-truncate"
           title={incident.title}
-          style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}
+          style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}
         >
           {incident.title}
         </p>
@@ -182,7 +183,7 @@ function IncidentRow({
           <span
             className="chip chip-fixed incident-truncate"
             title={INCIDENT_SOURCE_LABELS[incident.source]}
-            style={{ fontSize: 10, maxWidth: '100%' }}
+            style={{ maxWidth: '100%', color: 'var(--text-secondary)', borderColor: 'var(--border)' }}
           >
             {INCIDENT_SOURCE_SHORT_LABELS[incident.source]}
           </span>
@@ -190,7 +191,6 @@ function IncidentRow({
           <span
             className="chip chip-fixed chip-yellow"
             title="What triggered this investigation was not recorded. Set it from the incident header."
-            style={{ fontSize: 10 }}
           >
             NO SOURCE
           </span>
@@ -211,7 +211,7 @@ function IncidentRow({
           <span
             className={`chip ${DISPOSITION_COLORS[incident.disposition]}`}
             title={DISPOSITION_LABELS[incident.disposition]}
-            style={{ fontSize: 9, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
+            style={{ fontSize: 11, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
           >
             {DISPOSITION_SHORT_LABELS[incident.disposition]}
           </span>
@@ -226,7 +226,7 @@ function IncidentRow({
             onClick={(e) => { e.stopPropagation(); onDeleteRequest(incident) }}
             title="Delete incident"
             aria-label={`Delete ${incident.incident_ref}`}
-            style={{ padding: '2px 6px' }}
+            style={{ padding: '4px 8px', border: 'none', color: 'var(--text-muted)' }}
           >
             <FaTrashCan size={14} aria-hidden="true" />
           </button>
@@ -272,7 +272,7 @@ function SortButton({
       }
     >
       {label}
-      {active && <Arrow size={9} aria-hidden="true" />}
+      {active && <Arrow size={10} aria-hidden="true" />}
     </button>
   )
 }
@@ -295,7 +295,7 @@ function IncidentListHeader({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
+            gap: 8,
             minWidth: 0,
             justifyContent: key === 'status' ? 'center' : undefined,
           }}
@@ -323,6 +323,10 @@ function IncidentListHeader({
       <div />
     </div>
   )
+}
+
+const SEVERITY_NAMES: Record<Severity, string> = {
+  critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low',
 }
 
 const STATUS_TABS: Array<{ value: IncidentStatus | 'all'; label: string }> = [
@@ -500,29 +504,31 @@ export function IncidentListPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '24px 24px 12px',
+            padding: '24px 32px 16px',
+            minHeight: 32,
             flexShrink: 0,
           }}
         >
-          <div
+          <h1
             style={{
               fontFamily: 'var(--font-sans)',
               fontWeight: 600,
-              fontSize: 18,
+              fontSize: 20,
               color: 'var(--text-primary)',
             }}
           >
             Incidents
-          </div>
+          </h1>
           <Button variant="accent" size="sm" onClick={() => setShowCreate(true)}>
-            + New Incident
+            <FaPlus size={12} aria-hidden="true" />
+            New incident
           </Button>
         </div>
 
         {/* Filters */}
         <div
           style={{
-            padding: '0 24px 12px',
+            padding: '0 32px 16px',
             display: 'flex',
             gap: 12,
             alignItems: 'center',
@@ -530,12 +536,12 @@ export function IncidentListPage() {
             flexShrink: 0,
           }}
         >
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <div className="segmented" role="group" aria-label="Filter by status">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.value}
+                type="button"
                 onClick={() => updateQuery({ status: tab.value })}
-                className={`btn btn-sm ${query.status === tab.value ? 'btn-accent' : 'btn-ghost'}`}
                 aria-pressed={query.status === tab.value}
               >
                 {tab.label}
@@ -545,11 +551,11 @@ export function IncidentListPage() {
           <input
             type="search"
             className="form-input"
-            placeholder="Search incidents..."
+            placeholder="Search"
             aria-label="Search incidents"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            style={{ maxWidth: 240 }}
+            style={{ maxWidth: 240, height: 34, fontFamily: 'var(--font-sans)' }}
           />
           <div className="select-wrap" style={{ maxWidth: 240 }}>
             <select
@@ -557,7 +563,7 @@ export function IncidentListPage() {
               aria-label="Filter by source"
               value={query.source}
               onChange={(e) => updateQuery({ source: e.target.value as SourceFilter })}
-              style={{ fontFamily: 'var(--font-sans)' }}
+              style={{ fontFamily: 'var(--font-sans)', height: 34, paddingTop: 0, paddingBottom: 0 }}
             >
               <option value="all">All sources</option>
               <option value="none">{SOURCE_NOT_RECORDED}</option>
@@ -569,7 +575,7 @@ export function IncidentListPage() {
         </div>
 
         {/* Incident list */}
-        <div className="incident-list" style={{ flex: 1, overflowY: 'auto', padding: '12px 24px 24px' }}>
+        <div className="incident-list" style={{ flex: 1, overflowY: 'auto', padding: '0 32px 32px' }}>
           {isLoading ? (
             <div className="flex justify-center py-16">
               <LoadingSpinner />
@@ -581,7 +587,8 @@ export function IncidentListPage() {
               description="Create your first incident to get started."
               action={
                 <Button variant="accent" onClick={() => setShowCreate(true)}>
-                  + New Incident
+                  <FaPlus size={12} aria-hidden="true" />
+                  New incident
                 </Button>
               }
             />
@@ -592,15 +599,16 @@ export function IncidentListPage() {
                   role="region"
                   aria-label="Bulk actions"
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', marginBottom: 8,
-                    border: '1px solid var(--accent)', borderRadius: 8, background: 'var(--bg-elevated)', fontSize: 13,
+                    display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', marginBottom: 12,
+                    border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', background: 'var(--bg-elevated)', fontSize: 13,
                   }}
                 >
-                  <span>{selected.size} selected</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{selected.size} selected</span>
                   <Button variant="accent" size="sm" onClick={openBulkSource}>Set source&hellip;</Button>
                   <Button variant="ghost" size="sm" onClick={() => setSelected(new Map())}>Clear</Button>
                 </div>
               )}
+              <div className="incident-table">
               <IncidentListHeader
                 query={query}
                 onSort={handleSort}
@@ -616,8 +624,7 @@ export function IncidentListPage() {
                 </p>
               ) : (
                 <div
-                  className="stagger-list"
-                  style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s' }}
+                  style={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity var(--dur-fast) var(--ease)' }}
                   aria-busy={isFetching}
                 >
                   {incidents.map((incident) => (
@@ -634,6 +641,7 @@ export function IncidentListPage() {
                   ))}
                 </div>
               )}
+              </div>
               <div style={{ marginTop: 16 }}>
                 <Pagination
                   page={query.page}
@@ -680,13 +688,13 @@ export function IncidentListPage() {
               onClick={handleBulkSource}
               disabled={!bulkSource || bulkWillChange === 0 || bulkSetSource.isPending}
             >
-              {bulkSetSource.isPending ? 'Saving...' : 'Set source'}
+              {bulkSetSource.isPending ? 'Saving…' : 'Set source'}
             </Button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={!!deletingIncident} title="Delete Incident" onClose={() => setDeletingIncident(null)}>
+      <Modal open={!!deletingIncident} title="Delete incident" onClose={() => setDeletingIncident(null)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
             Delete{' '}
@@ -712,20 +720,12 @@ export function IncidentListPage() {
         </div>
       </Modal>
 
-      {/* Create Incident Modal */}
-      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New Incident">
+      {/* New incident modal */}
+      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New incident">
         <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <label
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                marginBottom: 6,
-                display: 'block',
-              }}
+              className="field-label"
             >
               Title
             </label>
@@ -742,27 +742,19 @@ export function IncidentListPage() {
 
           <div>
             <label
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                marginBottom: 6,
-                display: 'block',
-              }}
+              className="field-label"
             >
               Severity
             </label>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="segmented" role="group" aria-label="Severity">
               {SEVERITIES.map((sev) => (
                 <button
                   key={sev}
                   type="button"
                   onClick={() => setNewSeverity(sev)}
-                  className={`btn btn-sm ${newSeverity === sev ? 'btn-accent' : 'btn-ghost'}`}
+                  aria-pressed={newSeverity === sev}
                 >
-                  {SEVERITY_LABELS[sev]}
+                  {SEVERITY_NAMES[sev]}
                 </button>
               ))}
             </div>
@@ -771,15 +763,7 @@ export function IncidentListPage() {
           <div>
             <label
               htmlFor="new-incident-source"
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                marginBottom: 6,
-                display: 'block',
-              }}
+              className="field-label"
             >
               Source
             </label>
@@ -788,15 +772,7 @@ export function IncidentListPage() {
 
           <div>
             <label
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                marginBottom: 6,
-                display: 'block',
-              }}
+              className="field-label"
             >
               Template (optional)
             </label>
@@ -820,7 +796,7 @@ export function IncidentListPage() {
               Cancel
             </Button>
             <Button variant="accent" type="submit" loading={createIncident.isPending} disabled={!newTitle.trim() || !newSource}>
-              Create Incident
+              Create incident
             </Button>
           </div>
         </form>
