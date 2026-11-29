@@ -95,11 +95,9 @@ const rowStyle: React.CSSProperties = {
 }
 
 const labelStyle: React.CSSProperties = {
-  fontSize: '11px',
-  fontWeight: 600,
+  fontSize: 12,
+  fontWeight: 500,
   color: 'var(--text-secondary)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
 }
 
 export default function BlockConfigPanel({ block, onChange }: Props) {
@@ -429,7 +427,7 @@ export default function BlockConfigPanel({ block, onChange }: Props) {
 
   // divider, page_break - no config
   return (
-    <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
       No configuration for this block type.
     </div>
   )

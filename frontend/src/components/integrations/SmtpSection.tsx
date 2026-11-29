@@ -9,8 +9,8 @@ const MASKED = '••••••'
 const PRODUCT_ORANGE = '#f97316'
 
 const subLabel = (text: string, optional = false) => (
-  <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' as const, letterSpacing: '0.5px', marginBottom: 6, display: 'block' }}>
-    {text}{optional && <span style={{ fontSize: 10, fontWeight: 400, textTransform: 'none', marginLeft: 4 }}>(optional)</span>}
+  <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' as const, marginBottom: 6, display: 'block' }}>
+    {text}{optional && <span style={{ fontSize: 11, fontWeight: 400, textTransform: 'none', marginLeft: 4 }}>(optional)</span>}
   </label>
 )
 
@@ -197,7 +197,7 @@ export function SmtpSection() {
 
   return (
     <div style={{ marginBottom: 32 }} id="smtp-section">
-      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+      <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
         Email (SMTP)
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
@@ -214,7 +214,7 @@ export function SmtpSection() {
         {/* Header */}
         <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-elevated)', flexShrink: 0 }}>
-            <FaEnvelope size={20} aria-hidden="true" />
+            <FaEnvelope size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
           </div>
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>SMTP Server</p>
@@ -321,7 +321,7 @@ export function SmtpSection() {
                         padding: '4px 10px',
                         borderRadius: 5,
                         fontSize: 11,
-                        background: testResult.ok ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                        background: testResult.ok ? 'color-mix(in srgb, var(--green) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
                         color: testResult.ok ? 'var(--green)' : 'var(--red)',
                         border: `1px solid ${testResult.ok ? 'var(--green)' : 'var(--red)'}`,
                       }}>
@@ -333,13 +333,13 @@ export function SmtpSection() {
               )}
 
               {/* Email Template */}
-              {subCard('Email Template',
+              {subCard('Email template',
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                   {/* Fields */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       <div>
-                        {subLabel('Display Name')}
+                        {subLabel('Display name')}
                         <input
                           className="form-input"
                           type="text"
@@ -349,7 +349,7 @@ export function SmtpSection() {
                         />
                       </div>
                       <div>
-                        {subLabel('From Address')}
+                        {subLabel('From address')}
                         <input
                           className="form-input"
                           type="email"
@@ -361,7 +361,7 @@ export function SmtpSection() {
                     </div>
 
                     <div>
-                      {subLabel('Subject Line')}
+                      {subLabel('Subject line')}
                       <input
                         className="form-input"
                         type="text"
@@ -369,7 +369,7 @@ export function SmtpSection() {
                         value={form.subjectTemplate}
                         onChange={(e) => set('subjectTemplate')(e.target.value)}
                       />
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                         Use <code style={{ background: 'var(--bg-elevated)', padding: '1px 4px', borderRadius: 3 }}>{'{org_name}'}</code> as a placeholder
                       </div>
                     </div>
@@ -384,16 +384,16 @@ export function SmtpSection() {
                         onChange={(e) => set('logoUrl')(e.target.value)}
                       />
                       {orgSettings?.logo_url && !form.logoUrl && (
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                           Leave blank to use the logo from{' '}
-                          <span style={{ color: 'var(--accent)' }}>Organization Settings</span>
+                          <span style={{ color: 'var(--text-primary)' }}>Org settings</span>
                         </div>
                       )}
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 60px', gap: 8 }}>
                       <div>
-                        {subLabel('Accent Color')}
+                        {subLabel('Accent colour')}
                         <input
                           className="form-input"
                           type="text"
@@ -414,7 +414,7 @@ export function SmtpSection() {
                     </div>
 
                     <div>
-                      {subLabel('Footer Text', true)}
+                      {subLabel('Footer text', true)}
                       <input
                         className="form-input"
                         type="text"
@@ -427,8 +427,8 @@ export function SmtpSection() {
 
                   {/* Live preview */}
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
-                      Live Preview
+                    <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 8 }}>
+                      Live preview
                     </div>
                     <InvitePreview
                       fromName={form.fromName}
