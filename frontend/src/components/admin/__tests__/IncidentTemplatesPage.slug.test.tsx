@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('IncidentTemplatesPage slug', () => {
   it('generates a clean slug from the name', async () => {
     renderPage()
-    fireEvent.click(await screen.findByText('+ New Template'))
+    fireEvent.click(await screen.findByText('New template'))
     fireEvent.change(screen.getByPlaceholderText('e.g. Ransomware Response'), {
       target: { value: '  Phish & Spam -- Finance! ' },
     })
@@ -46,9 +46,9 @@ describe('IncidentTemplatesPage slug', () => {
   it('shows a 409 from the server inline on the slug field', async () => {
     api.post.mockRejectedValue(httpError(409, { detail: "Slug 'phish' is already used by template 'Phishing'" }))
     renderPage()
-    fireEvent.click(await screen.findByText('+ New Template'))
+    fireEvent.click(await screen.findByText('New template'))
     fireEvent.change(screen.getByPlaceholderText('e.g. Ransomware Response'), { target: { value: 'Phish' } })
-    fireEvent.click(screen.getByText('Save Template'))
+    fireEvent.click(screen.getByText('Save template'))
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent("Slug 'phish' is already used by template 'Phishing'"),

@@ -113,7 +113,7 @@ function IntegrationConfigModal({
           <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               {field.label}
-              {field.required && <span style={{ color: 'var(--accent)' }}> *</span>}
+              {field.required && <span style={{ color: 'var(--text-muted)' }}> *</span>}
             </label>
             <input
               type={field.type === 'password' ? 'password' : 'text'}
@@ -134,7 +134,7 @@ function IntegrationConfigModal({
               padding: '8px 12px',
               borderRadius: 6,
               fontSize: 12,
-              background: testResult.ok ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+              background: testResult.ok ? 'color-mix(in srgb, var(--green) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
               color: testResult.ok ? 'var(--green)' : 'var(--red)',
               border: `1px solid ${testResult.ok ? 'var(--green)' : 'var(--red)'}`,
             }}
@@ -151,7 +151,7 @@ function IntegrationConfigModal({
             onClick={handleTest}
             disabled={testConn.isPending || saveConfig.isPending}
           >
-            {testConn.isPending || saveConfig.isPending ? 'Testing…' : 'Test Connection'}
+            {testConn.isPending || saveConfig.isPending ? 'Testing…' : 'Test connection'}
           </button>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>Cancel</button>
           <button
@@ -252,7 +252,7 @@ function IntegrationCard({ integration }: { integration: Integration }) {
           <span style={{ fontSize: 11, color: statusColor }}>{statusText}</span>
           <div style={{ display: 'flex', gap: 6 }}>
             {integration.last_tested && (
-              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 Tested {new Date(integration.last_tested).toLocaleDateString()}
               </span>
             )}
@@ -430,7 +430,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
     : 'Not configured'
 
   const subLabel = (text: string) => (
-    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' as const, letterSpacing: '0.5px', marginBottom: 6, display: 'block' }}>
+    <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' as const, marginBottom: 6, display: 'block' }}>
       {text}
     </label>
   )
@@ -444,8 +444,8 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
 
   return (
     <div style={{ marginBottom: 32 }} id="identity-section">
-      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
-        Single Sign-On
+      <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+        Single sign-on
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
         Connect your identity provider for SSO and automatic user provisioning.
@@ -461,10 +461,10 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
         {/* Card header */}
         <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-elevated)', flexShrink: 0 }}>
-            <FaMicrosoft size={20} aria-hidden="true" />
+            <FaMicrosoft size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Single Sign-On (SSO)</p>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Single sign-on (SSO)</p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>Entra ID / Azure AD - OAuth2 / OIDC</p>
           </div>
           <ToggleSwitch checked={isEnabled} onChange={handleToggleEnable} ariaLabel="Toggle SSO" />
@@ -482,9 +482,9 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
           <form onSubmit={handleSave}>
             <div style={{ borderTop: '1px solid var(--border)', padding: '20px 20px 0' }}>
 
-              {subCard('Azure App Registration Credentials',
+              {subCard('Azure App Registration credentials',
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ background: 'rgba(99,102,241,0.07)', border: '1px solid rgba(99,102,241,0.2)', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                     <strong style={{ color: 'var(--text-primary)' }}>OAuth2 / OIDC - no SAML required.</strong>{' '}
                     Create an <strong>App Registration</strong> (not an Enterprise Application) in Entra ID and add the Redirect URI below.
                     The same App Registration can be shared with SharePoint sync - they are configured independently.
@@ -500,7 +500,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                         value={tenantId}
                         onChange={(e) => setTenantId(e.target.value)}
                       />
-                      <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+                      <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
                         Azure portal → Entra ID → Overview → Directory (tenant) ID
                       </p>
                     </div>
@@ -513,26 +513,26 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
                       />
-                      <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+                      <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
                         App Registration → Overview → Application (client) ID
                       </p>
                     </div>
                   </div>
 
                   <div>
-                    {subLabel('Client Secret *')}
+                    {subLabel('Client secret *')}
                     <input
                       type="password"
                       className="form-input"
-                      aria-label="Client Secret"
+                      aria-label="Client secret"
                       placeholder="Required to test the connection and to save any change"
                       value={clientSecret}
                       onChange={(e) => setClientSecret(e.target.value)}
                       autoComplete="new-password"
                       aria-invalid={dirty && secretMissing}
-                      style={dirty && secretMissing ? { borderColor: 'var(--accent)' } : undefined}
+                      style={dirty && secretMissing ? { borderColor: 'var(--yellow)' } : undefined}
                     />
-                    <p style={{ fontSize: 10, color: dirty && secretMissing ? 'var(--text-secondary)' : 'var(--text-muted)', marginTop: 3 }}>
+                    <p style={{ fontSize: 11, color: dirty && secretMissing ? 'var(--text-secondary)' : 'var(--text-muted)', marginTop: 3 }}>
                       {dirty && secretMissing && <strong>Enter the client secret again to save changes. </strong>}
                       App Registration → Certificates &amp; secrets → Client secrets → + New client secret (use the secret&apos;s Value). Stored encrypted.
                     </p>
@@ -576,14 +576,14 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                       <input type="text" className="form-input" value={redirectUri} readOnly style={{ fontFamily: 'var(--font-mono)', fontSize: 12, opacity: 0.85 }} />
                       <button type="button" className="btn btn-ghost btn-sm" style={{ whiteSpace: 'nowrap' }} onClick={() => copyToClipboard(redirectUri)}>Copy</button>
                     </div>
-                    <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                       Also ensure <strong>ID tokens</strong> is checked under Implicit grant, and the app has <strong>openid, profile, email</strong> API permissions granted.
                     </p>
                   </div>
                 </div>
               )}
 
-              {subCard('Role Mappings',
+              {subCard('Role mappings',
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
                     Map Entra group Object IDs, app role values, or a user&apos;s Object ID to IRDoc roles. Mappings are
@@ -628,7 +628,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                     style={{ alignSelf: 'flex-start' }}
                     onClick={() => setRoleMappings((prev) => [...prev, { group: '', role: 'analyst' }])}
                   >
-                    + Add Mapping
+                    Add mapping
                   </button>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer' }}>
                     <input
@@ -655,7 +655,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
             <div style={{ padding: '14px 20px 20px', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setExpanded(false)}>Collapse</button>
               <button type="submit" className="btn btn-accent btn-sm" disabled={updateSSO.isPending || !dirty || secretMissing}>
-                {updateSSO.isPending ? 'Saving…' : 'Save SSO Configuration'}
+                {updateSSO.isPending ? 'Saving…' : 'Save SSO configuration'}
               </button>
             </div>
           </form>
@@ -733,7 +733,7 @@ export function IntegrationsPage() {
               textTransform: 'capitalize',
             }}
           >
-            {cat === 'all' ? 'All' : cat === 'sso' ? 'Single Sign-On' : cat === 'email' ? 'Email' : cat === 'ai' ? 'AI' : CATEGORY_LABELS[cat as keyof typeof CATEGORY_LABELS] ?? cat}
+            {cat === 'all' ? 'All' : cat === 'sso' ? 'Single sign-on' : cat === 'email' ? 'Email' : cat === 'ai' ? 'AI' : CATEGORY_LABELS[cat as keyof typeof CATEGORY_LABELS] ?? cat}
           </button>
         ))}
       </div>
@@ -741,7 +741,7 @@ export function IntegrationsPage() {
       {/* Integration cards grouped by category */}
       {Object.entries(grouped).map(([category, items]) => (
         <div key={category} style={{ marginBottom: 32 }}>
-          <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
             {category}
           </h3>
           <div

@@ -33,8 +33,8 @@ function renderSection() {
 }
 
 const toggle = (c: HTMLElement) => c.querySelector('.toggle-switch input') as HTMLInputElement
-const secret = () => screen.getByLabelText('Client Secret')
-const saveBtn = () => screen.getByRole('button', { name: 'Save SSO Configuration' })
+const secret = () => screen.getByLabelText('Client secret')
+const saveBtn = () => screen.getByRole('button', { name: 'Save SSO configuration' })
 const testBtn = () => screen.getByRole('button', { name: 'Test connection' })
 
 describe('IdentitySection SSO rules', () => {
@@ -52,7 +52,7 @@ describe('IdentitySection SSO rules', () => {
     renderSection()
     expect(saveBtn()).toBeDisabled() // nothing changed yet
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Add Mapping' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add mapping' }))
     fireEvent.change(screen.getByPlaceholderText('Group / user Object ID (GUID) or app role'), { target: { value: 'g1' } })
     expect(saveBtn()).toBeDisabled()
     expect(screen.getByText(/Enter the client secret again to save changes/)).toBeInTheDocument()

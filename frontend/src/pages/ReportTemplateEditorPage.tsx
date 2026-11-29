@@ -242,7 +242,7 @@ export default function ReportTemplateEditorPage() {
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           {dirty && (
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Unsaved changes
             </span>
           )}
@@ -254,7 +254,7 @@ export default function ReportTemplateEditorPage() {
             onClick={handleSave}
             disabled={saving || !name.trim() || (!isNew && !dirty)}
           >
-            {saving ? 'Saving…' : 'Save Template'}
+            {saving ? 'Saving…' : 'Save template'}
           </button>
         </div>
       </div>
@@ -269,7 +269,7 @@ export default function ReportTemplateEditorPage() {
 
       {/* Preview modal (iframe) */}
       {previewUrl && (
-        <Modal title="Report Preview" onClose={() => setPreviewUrl(null)} size="lg">
+        <Modal title="Report preview" onClose={() => setPreviewUrl(null)} size="lg">
           <iframe
             src={previewUrl}
             style={{ width: '100%', height: '70vh', border: 'none', borderRadius: '4px' }}

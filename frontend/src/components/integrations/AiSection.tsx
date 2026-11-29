@@ -5,8 +5,8 @@ import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { FaCheck, FaChevronDown, FaChevronUp, FaPlugCircleCheck, FaRobot, FaXmark } from 'react-icons/fa6'
 
 const subLabel = (text: string, optional = false) => (
-  <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' as const, letterSpacing: '0.5px', marginBottom: 6, display: 'block' }}>
-    {text}{optional && <span style={{ fontSize: 10, fontWeight: 400, textTransform: 'none', marginLeft: 4 }}>(optional)</span>}
+  <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' as const, marginBottom: 6, display: 'block' }}>
+    {text}{optional && <span style={{ fontSize: 11, fontWeight: 400, textTransform: 'none', marginLeft: 4 }}>(optional)</span>}
   </label>
 )
 
@@ -110,7 +110,7 @@ export function AiSection() {
 
   return (
     <div style={{ marginBottom: 32 }} id="ai-section">
-      <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+      <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
         AI
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
@@ -127,7 +127,7 @@ export function AiSection() {
         {/* Header */}
         <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-elevated)', flexShrink: 0 }}>
-            <FaRobot size={20} aria-hidden="true" />
+            <FaRobot size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
           </div>
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Local AI (Ollama)</p>
@@ -165,7 +165,7 @@ export function AiSection() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
                     <div>
-                      {subLabel('Ollama Base URL')}
+                      {subLabel('Ollama base URL')}
                       <input
                         className="form-input"
                         type="text"
@@ -173,13 +173,13 @@ export function AiSection() {
                         value={form.ollamaBaseUrl}
                         onChange={(e) => set('ollamaBaseUrl')(e.target.value)}
                       />
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                         Default <code style={{ background: 'var(--bg-elevated)', padding: '1px 4px', borderRadius: 3 }}>http://ollama:11434</code> works with the bundled docker-compose profile.
                         Use <code style={{ background: 'var(--bg-elevated)', padding: '1px 4px', borderRadius: 3 }}>http://host.docker.internal:11434</code> for native Ollama on Mac/Windows.
                       </div>
                     </div>
                     <div>
-                      {subLabel('Model Name')}
+                      {subLabel('Model name')}
                       <input
                         className="form-input"
                         type="text"
@@ -207,7 +207,7 @@ export function AiSection() {
                         borderRadius: 6,
                         fontSize: 11,
                         flex: 1,
-                        background: testResult.success ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)',
+                        background: testResult.success ? 'color-mix(in srgb, var(--green) 10%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
                         color: testResult.success ? 'var(--green)' : 'var(--red)',
                         border: `1px solid ${testResult.success ? 'var(--green)' : 'var(--red)'}`,
                         lineHeight: 1.6,
@@ -216,7 +216,7 @@ export function AiSection() {
                           ? <><FaCheck size={11} aria-hidden="true" style={{ verticalAlign: '-0.125em', marginRight: 4 }} />Connected - model "{form.modelName}" is available</>
                           : <><FaXmark size={11} aria-hidden="true" style={{ verticalAlign: '-0.125em', marginRight: 4 }} />{testResult.error}</>}
                         {!testResult.success && testResult.error?.includes('ollama pull') && (
-                          <div style={{ marginTop: 6, background: 'var(--bg-elevated)', borderRadius: 4, padding: '4px 8px', fontFamily: 'monospace', fontSize: 10, color: 'var(--text-primary)', wordBreak: 'break-all' }}>
+                          <div style={{ marginTop: 6, background: 'var(--bg-elevated)', borderRadius: 4, padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-primary)', wordBreak: 'break-all' }}>
                             {testResult.error?.match(/docker compose.*ollama pull .+/)?.[0] ?? `ollama pull ${form.modelName}`}
                           </div>
                         )}
@@ -227,11 +227,11 @@ export function AiSection() {
               )}
 
               {/* Report Generation */}
-              {subCard('Report Generation',
+              {subCard('Report generation',
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                     <div>
-                      {subLabel('Debounce Delay (seconds)')}
+                      {subLabel('Debounce delay (seconds)')}
                       <input
                         className="form-input"
                         type="number"
@@ -240,12 +240,12 @@ export function AiSection() {
                         value={form.debounceSeconds}
                         onChange={(e) => set('debounceSeconds')(Math.min(3600, Math.max(10, parseInt(e.target.value, 10) || 600)))}
                       />
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                         AI report regenerates this many seconds after the last incident update. Min 10s, max 3600s.
                       </div>
                     </div>
                     <div>
-                      {subLabel('Max Timeline Events')}
+                      {subLabel('Max timeline events')}
                       <input
                         className="form-input"
                         type="number"
@@ -254,15 +254,15 @@ export function AiSection() {
                         value={form.maxTimelineEvents}
                         onChange={(e) => set('maxTimelineEvents')(Math.min(200, Math.max(1, parseInt(e.target.value, 10) || 20)))}
                       />
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                         Limits timeline events in the AI prompt. Decrease if your model has a small context window.
                       </div>
                     </div>
                   </div>
 
                   <div style={{
-                    background: 'rgba(99,102,241,0.06)',
-                    border: '1px solid rgba(99,102,241,0.2)',
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border)',
                     borderRadius: 8,
                     padding: '10px 14px',
                     fontSize: 12,

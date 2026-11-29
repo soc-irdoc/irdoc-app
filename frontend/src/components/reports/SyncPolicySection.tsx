@@ -46,15 +46,15 @@ export default function SyncPolicySection({ incidentId }: Props) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-        <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          Auto-Sync Policies
+        <h3 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+          Auto-sync policies
         </h3>
         <PremiumGate featureKey="sharepoint_sync">
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => setShowAdd(true)}
           >
-            + Add Policy
+            Add policy
           </button>
         </PremiumGate>
       </div>
@@ -62,7 +62,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
       {isLoading ? (
         <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Loading…</div>
       ) : policies.length === 0 ? (
-        <div style={{ color: 'var(--text-muted)', fontSize: '13px', fontStyle: 'italic' }}>
+        <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
           No sync policies configured.
         </div>
       ) : (
@@ -100,7 +100,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
                     {p.last_synced_at && (
                       <div>
                         Last synced: {formatRelative(p.last_synced_at)}{' '}
-                        <span className={`chip ${p.last_sync_status === 'success' ? 'chip-green' : 'chip-red'}`} style={{ fontSize: '10px' }}>
+                        <span className={`chip ${p.last_sync_status === 'success' ? 'chip-green' : 'chip-red'}`} style={{ fontSize: 11 }}>
                           {p.last_sync_status}
                         </span>
                       </div>
@@ -123,7 +123,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
                     {p.is_active ? 'Disable' : 'Enable'}
                   </button>
                   <button
-                    className="btn btn-danger btn-sm"
+                    className="btn btn-ghost btn-sm btn-ghost-danger"
                     onClick={() => {
                       if (confirm('Delete this sync policy?')) deletePolicy.mutate(p.id)
                     }}
@@ -138,7 +138,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
       )}
 
       {showAdd && (
-        <Modal title="Add Sync Policy" onClose={() => setShowAdd(false)} size="sm">
+        <Modal title="Add sync policy" onClose={() => setShowAdd(false)} size="sm">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
               <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>
@@ -157,7 +157,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
             </div>
 
             <div>
-              <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Report Template</label>
+              <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Report template</label>
               <div className="select-wrap">
                 <select
                   className="form-input"
@@ -191,7 +191,7 @@ export default function SyncPolicySection({ incidentId }: Props) {
                 onClick={handleAdd}
                 disabled={createPolicy.isPending || !form.report_template_id}
               >
-                {createPolicy.isPending ? 'Creating…' : 'Create Policy'}
+                {createPolicy.isPending ? 'Creating…' : 'Create policy'}
               </button>
             </div>
           </div>

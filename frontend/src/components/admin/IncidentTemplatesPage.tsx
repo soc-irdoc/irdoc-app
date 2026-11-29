@@ -22,7 +22,7 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FaGripVertical, FaXmark } from 'react-icons/fa6'
+import { FaGripVertical, FaPlus, FaXmark } from 'react-icons/fa6'
 
 interface TemplateTask {
   id: string
@@ -322,7 +322,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-          {template?.id ? `Edit: ${template.name}` : 'New Template'}
+          {template?.id ? `Edit: ${template.name}` : 'New template'}
         </span>
         <button className="icon-btn" onClick={onClose} aria-label="Close editor">
           <FaXmark size={14} aria-hidden="true" />
@@ -334,16 +334,14 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
           <div>
             <label
               style={{
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
                 marginBottom: 6,
                 display: 'block',
               }}
             >
-              Template Name
+              Template name
             </label>
             <input
               type="text"
@@ -357,11 +355,9 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
           <div>
             <label
               style={{
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
                 marginBottom: 6,
                 display: 'block',
               }}
@@ -387,7 +383,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
               </p>
             )}
             {template?.id && slug !== template.slug && !slugError && (
-              <p style={{ fontSize: 11, color: 'var(--yellow, #facc15)', marginTop: 4 }}>
+              <p style={{ fontSize: 11, color: 'var(--yellow)', marginTop: 4 }}>
                 API integrations that send the old slug &ldquo;{template.slug}&rdquo; will stop matching this template.
               </p>
             )}
@@ -415,11 +411,9 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
                   padding: '8px 14px',
                   background: 'var(--bg-elevated)',
                   borderBottom: '1px solid var(--border)',
-                  fontSize: 11,
-                  fontWeight: 600,
+                  fontSize: 12,
+                  fontWeight: 500,
                   color: 'var(--text-muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -434,11 +428,10 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
                     background: 'transparent',
                     border: 'none',
                     outline: 'none',
-                    fontSize: 11,
-                    fontWeight: 600,
+                    fontSize: 12,
+                    fontWeight: 500,
                     color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
+                    textTransform: 'capitalize',
                     width: 'auto',
                     minWidth: 80,
                     cursor: 'text',
@@ -450,7 +443,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
                   style={{ fontSize: 11, padding: '2px 8px' }}
                   onClick={() => addTask(phase)}
                 >
-                  + Add Task
+                  Add task
                 </button>
               </div>
 
@@ -498,7 +491,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
             className="btn btn-ghost btn-sm"
             onClick={addPhase}
           >
-            + Add Phase
+            Add phase
           </button>
         </div>
 
@@ -507,7 +500,7 @@ function TemplateEditorPanel({ template, onSave, onClose, saving }: EditorProps)
             Cancel
           </button>
           <button type="submit" className="btn btn-accent" disabled={saving}>
-            {saving ? 'Saving…' : 'Save Template'}
+            {saving ? 'Saving…' : 'Save template'}
           </button>
         </div>
       </form>
@@ -605,10 +598,11 @@ export function IncidentTemplatesPage() {
         }}
       >
         <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-          Incident Templates
+          Incident templates
         </div>
         <button className="btn btn-accent btn-sm" onClick={handleNew}>
-          + New Template
+          <FaPlus size={12} aria-hidden="true" />
+          New template
         </button>
       </div>
 
@@ -649,7 +643,7 @@ export function IncidentTemplatesPage() {
             gap: 8,
           }}
         >
-          System Templates
+          System templates
           <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>
             Read-only - clone to customise
           </span>
@@ -672,11 +666,11 @@ export function IncidentTemplatesPage() {
                 {t.slug} · {t.tasks_json?.length ?? 0} tasks
               </div>
             </div>
-            <span className="chip chip-muted" style={{ fontSize: 10 }}>
+            <span className="chip chip-muted" style={{ fontSize: 11 }}>
               SYSTEM
             </span>
             {t.is_hidden && (
-              <span className="chip chip-muted" style={{ fontSize: 10, opacity: 0.65 }}>HIDDEN</span>
+              <span className="chip chip-muted" style={{ fontSize: 11, opacity: 0.65 }}>HIDDEN</span>
             )}
             <button
               className="btn btn-ghost btn-sm"
@@ -716,7 +710,7 @@ export function IncidentTemplatesPage() {
             color: 'var(--text-primary)',
           }}
         >
-          Organisation Templates
+          Organisation templates
         </div>
 
         {orgTemplates.length === 0 ? (
@@ -762,7 +756,7 @@ export function IncidentTemplatesPage() {
                 Clone
               </button>
               <button
-                className="btn btn-danger btn-sm"
+                className="btn btn-ghost btn-sm btn-ghost-danger"
                 onClick={() => handleDelete(t.id)}
                 disabled={deleteTemplate.isPending}
               >

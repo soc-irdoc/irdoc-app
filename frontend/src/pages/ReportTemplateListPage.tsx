@@ -18,7 +18,7 @@ import { AI_DISABLED_HINT, useAiStatus } from '@/hooks/useAiConfig'
 import { Modal } from '@/components/common/Modal'
 import { AppShell } from '@/components/layout/AppShell'
 import type { IconType } from 'react-icons'
-import { FaChartColumn, FaClipboardList, FaMicroscope, FaPen, FaScaleBalanced } from 'react-icons/fa6'
+import { FaChartColumn, FaClipboardList, FaMicroscope, FaPen, FaPlus, FaScaleBalanced } from 'react-icons/fa6'
 import { Icon } from '@/components/common/Icon'
 
 const TEMPLATE_ICONS: Record<string, IconType> = {
@@ -59,27 +59,29 @@ export default function ReportTemplateListPage() {
 
   return (
     <AppShell>
-    <div style={{ padding: '32px 36px', maxWidth: '920px', margin: '0 auto', overflowY: 'auto', flex: 1 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
+    <div style={{ padding: '24px 32px 32px', overflowY: 'auto', flex: 1 }}>
+    <div style={{ maxWidth: 1120 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: '4px' }}>
-            Report Templates
-          </div>
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 4 }}>
+            Report templates
+          </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
             Build custom templates or clone the system defaults to customise.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button className="btn btn-accent btn-sm" onClick={() => setShowNew(true)}>
-            + New Template
+            <FaPlus size={12} aria-hidden="true" />
+            New template
           </button>
         </div>
       </div>
 
       {/* System Templates */}
       <section style={{ marginBottom: '32px' }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
-          System Templates
+        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+          System templates
         </h2>
         {isLoading ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Loading…</div>
@@ -91,31 +93,30 @@ export default function ReportTemplateListPage() {
                 style={{
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  padding: '14px 18px',
+                  borderRadius: 'var(--radius-card)',
+                  padding: '12px 16px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '14px',
+                  gap: 16,
                 }}
               >
-                <Icon icon={TEMPLATE_ICONS[t.destination] ?? FaClipboardList} size={20} style={{ color: 'var(--text-secondary)' }} />
+                <Icon icon={TEMPLATE_ICONS[t.destination] ?? FaClipboardList} size={18} style={{ color: 'var(--text-muted)' }} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>
                     {t.name}
-                    <span className="chip chip-muted" style={{ marginLeft: '8px', fontSize: '10px' }}>SYSTEM</span>
+                    <span className="chip chip-muted" style={{ marginLeft: 8 }}>SYSTEM</span>
                     {t.is_hidden && (
-                      <span className="chip chip-muted" style={{ marginLeft: '4px', fontSize: '10px', opacity: 0.65 }}>HIDDEN</span>
+                      <span className="chip chip-muted" style={{ marginLeft: 4 }}>HIDDEN</span>
                     )}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', textTransform: 'capitalize' }}>
-                    {t.destination} · {t.schema_json.length} blocks
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    <span style={{ textTransform: 'capitalize' }}>{t.destination}</span> · {t.schema_json.length} blocks
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button
                     className="btn btn-ghost btn-sm"
-                    style={{ fontSize: '11px', color: 'var(--text-muted)' }}
-                    onClick={() => toggleHide.mutate({ templateId: t.id, hidden: !t.is_hidden })}
+                                        onClick={() => toggleHide.mutate({ templateId: t.id, hidden: !t.is_hidden })}
                     disabled={toggleHide.isPending}
                     title={t.is_hidden ? 'Restore to Reports tab' : 'Hide from Reports tab'}
                   >
@@ -137,12 +138,12 @@ export default function ReportTemplateListPage() {
 
       {/* Org Templates */}
       <section>
-        <h2 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
-          My Templates
+        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+          My templates
         </h2>
         {orgTemplates.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '13px', fontStyle: 'italic' }}>
-            No custom templates yet - clone a system template or create a new one.
+          <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            No custom templates yet. Clone a system template or create a new one.
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -152,34 +153,34 @@ export default function ReportTemplateListPage() {
                 style={{
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  padding: '14px 18px',
+                  borderRadius: 'var(--radius-card)',
+                  padding: '12px 16px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '14px',
+                  gap: 16,
                 }}
               >
-                <Icon icon={TEMPLATE_ICONS[t.destination] ?? FaClipboardList} size={20} style={{ color: 'var(--text-secondary)' }} />
+                <Icon icon={TEMPLATE_ICONS[t.destination] ?? FaClipboardList} size={18} style={{ color: 'var(--text-muted)' }} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     {t.name}
                     {t.ai_auto_generate && (
-                      <span className="chip" style={{ fontSize: '10px', background: 'var(--accent-subtle, rgba(249,115,22,0.12))', color: 'var(--accent)' }}>AI</span>
+                      <span className="chip chip-blue">AI</span>
                     )}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', textTransform: 'capitalize' }}>
-                    {t.destination} · {t.schema_json.length} blocks
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    <span style={{ textTransform: 'capitalize' }}>{t.destination}</span> · {t.schema_json.length} blocks
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                   <button
-                    className={`btn btn-sm ${t.ai_auto_generate ? 'btn-accent' : 'btn-ghost'}`}
-                    style={{ fontSize: '11px' }}
+                    className="btn btn-ghost btn-sm"
+                    aria-pressed={t.ai_auto_generate}
                     title={aiDisabled ? AI_DISABLED_HINT : t.ai_auto_generate ? 'AI auto-generate ON - click to disable' : 'AI auto-generate OFF - click to enable'}
                     onClick={() => toggleAi.mutate({ templateId: t.id, enabled: !t.ai_auto_generate })}
                     disabled={toggleAi.isPending || aiDisabled}
                   >
-                    AI {t.ai_auto_generate ? 'On' : 'Off'}
+                    AI {t.ai_auto_generate ? 'on' : 'off'}
                   </button>
                   <button
                     className="btn btn-ghost btn-sm"
@@ -195,7 +196,7 @@ export default function ReportTemplateListPage() {
                     Clone
                   </button>
                   <button
-                    className="btn btn-danger btn-sm"
+                    className="btn btn-ghost btn-sm btn-ghost-danger"
                     onClick={() => {
                       if (confirm(`Delete "${t.name}"?`)) deleteTemplate.mutate(t.id)
                     }}
@@ -208,13 +209,14 @@ export default function ReportTemplateListPage() {
           </div>
         )}
       </section>
+    </div>
 
       {/* New template modal */}
       {showNew && (
-        <Modal title="New Report Template" onClose={() => setShowNew(false)} size="sm">
+        <Modal title="New report template" onClose={() => setShowNew(false)} size="sm">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Template Name</label>
+              <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Template name</label>
               <input
                 autoFocus
                 className="form-input"
@@ -246,7 +248,7 @@ export default function ReportTemplateListPage() {
                 onClick={handleCreate}
                 disabled={!newName.trim() || createTemplate.isPending}
               >
-                {createTemplate.isPending ? 'Creating…' : 'Create & Edit'}
+                {createTemplate.isPending ? 'Creating…' : 'Create and edit'}
               </button>
             </div>
           </div>
