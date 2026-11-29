@@ -280,6 +280,109 @@ textarea.form-input {
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
+/* ── TIMELINE ENTRIES ──────────────────────────────────── */
+.tl-card {
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.tl-entry:hover .tl-card {
+  border-color: color-mix(in srgb, var(--text-muted) 60%, var(--border));
+}
+.tl-card[data-pinned='true'] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+/* Actions appear on hover and on keyboard focus; always on touch screens */
+.tl-actions {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.tl-entry:hover .tl-actions,
+.tl-entry:focus-within .tl-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tl-actions { opacity: 1; }
+}
+.tl-attach-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.tl-attach-item:hover:not(:disabled) {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+.icon-btn-danger:hover {
+  color: var(--red);
+}
+
+/* ── DATA TABLES (evidence register and similar) ───────── */
+.data-table {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.data-table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border) !important;
+  white-space: nowrap;
+}
+.data-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.data-table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.data-table tbody tr:hover {
+  background: var(--bg-elevated);
+}
+
+/* A text button that reads as a link: primary text, underline on hover */
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.link-btn:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+/* Tab-style segmented buttons use aria-selected */
+.segmented > button[aria-selected='true'] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* Task checklist rows in the incident side panel */
+.task-row {
+  background: transparent;
+  font-family: inherit;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.task-row:hover {
+  background: var(--bg-elevated);
+}
+
 /* Clickable list rows on the Overview tiles */
 .overview-row {
   transition: background-color var(--dur-fast) var(--ease);

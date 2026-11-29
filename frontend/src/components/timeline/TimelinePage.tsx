@@ -103,7 +103,7 @@ export function TimelinePage({ incidentId }: TimelinePageProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 20,
+            marginBottom: 16,
           }}
         >
           <h2
@@ -111,14 +111,14 @@ export function TimelinePage({ incidentId }: TimelinePageProps) {
               fontSize: 18,
               fontWeight: 600,
               display: 'flex',
-              alignItems: 'center',
-              gap: 10,
+              alignItems: 'baseline',
+              gap: 8,
               color: 'var(--text-primary)',
             }}
           >
-            <FaTimeline size={24} aria-hidden="true" />Timeline{' '}
-            <span style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 500 }}>
-              {entries.length} entries
+            Timeline
+            <span style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>
+              {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
             </span>
           </h2>
         </div>
@@ -150,16 +150,16 @@ export function TimelinePage({ incidentId }: TimelinePageProps) {
               position: 'relative',
             }}
           >
-            {/* Timeline vertical line */}
+            {/* Timeline rail, through the centre of the 32px dots */}
             <div
+              aria-hidden="true"
               style={{
                 position: 'absolute',
-                left: 20,
-                top: 0,
+                left: 15.5,
+                top: 8,
                 bottom: 0,
-                width: 2,
-                background: 'linear-gradient(to bottom, var(--accent), var(--border))',
-                borderRadius: 2,
+                width: 1,
+                background: 'var(--border)',
               }}
             />
             {entries.map((entry) => (

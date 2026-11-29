@@ -114,7 +114,7 @@ export function AttachmentZone({ files, onFilesChange }: AttachmentZoneProps) {
                   }}
                 >
                   <FaFileLines size={20} aria-hidden="true" />
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', wordBreak: 'break-all' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', wordBreak: 'break-all' }}>
                     {fileSize(file.size)}
                   </span>
                 </div>
