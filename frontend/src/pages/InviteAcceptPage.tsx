@@ -80,31 +80,31 @@ export default function InviteAcceptPage() {
         padding: 24,
       }}
     >
-      <div style={{ width: '100%', maxWidth: 400 }}>
+      <main style={{ width: '100%', maxWidth: 380 }}>
         {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <BrandLogo size={72} style={{ display: 'block', margin: '0 auto 16px' }} />
+        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+          <BrandLogo size={56} style={{ display: 'block', margin: '0 auto 12px' }} />
           <h1
             style={{
               fontFamily: 'var(--font-sans)',
               fontSize: 28,
               fontWeight: 600,
               color: 'var(--text-primary)',
-              marginBottom: 8,
+              letterSpacing: '-0.01em',
+              marginBottom: 4,
             }}
           >
             IRDoc
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>Team Invitation</p>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Team invitation</p>
         </div>
 
         <div
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-panel)',
             padding: 32,
-            boxShadow: 'var(--shadow)',
           }}
         >
           {loading ? (
@@ -120,7 +120,7 @@ export default function InviteAcceptPage() {
             </div>
           ) : invalid ? (
             <div style={{ textAlign: 'center' }}>
-              <div style={{ marginBottom: 12 }}><FaLinkSlash size={32} aria-hidden="true" /></div>
+              <div style={{ marginBottom: 12, color: 'var(--text-muted)' }}><FaLinkSlash size={24} aria-hidden="true" /></div>
               <h2
                 style={{
                   fontSize: 16,
@@ -129,7 +129,7 @@ export default function InviteAcceptPage() {
                   marginBottom: 8,
                 }}
               >
-                Invalid Invitation
+                Invalid invitation
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
                 This invitation is invalid or has expired. Please ask your administrator for a new
@@ -139,12 +139,11 @@ export default function InviteAcceptPage() {
                 to="/login"
                 style={{
                   fontSize: 13,
-                  color: 'var(--accent)',
-                  textDecoration: 'none',
-                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  fontWeight: 500,
                 }}
               >
-                ← Back to login
+                Back to sign in
               </Link>
             </div>
           ) : (
@@ -159,28 +158,19 @@ export default function InviteAcceptPage() {
                   }}
                 >
                   You've been invited to join{' '}
-                  <span style={{ color: 'var(--accent)' }}>{inviteInfo?.org_name}</span>
+                  <span>{inviteInfo?.org_name}</span>
                 </h2>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Complete your account setup below
+                <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                  Set up your account to join
                 </p>
               </div>
 
               <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: 6,
-                    display: 'block',
-                  }}
-                >
+                <label htmlFor="invite-email" className="field-label">
                   Email
                 </label>
                 <input
+                  id="invite-email"
                   type="email"
                   className="form-input"
                   value={inviteInfo?.email ?? ''}
@@ -190,23 +180,14 @@ export default function InviteAcceptPage() {
               </div>
 
               <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: 6,
-                    display: 'block',
-                  }}
-                >
-                  Full Name
+                <label htmlFor="invite-name" className="field-label">
+                  Full name
                 </label>
                 <input
+                  id="invite-name"
                   type="text"
+                  autoComplete="name"
                   className="form-input"
-                  placeholder="Your full name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
@@ -215,23 +196,15 @@ export default function InviteAcceptPage() {
               </div>
 
               <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: 6,
-                    display: 'block',
-                  }}
-                >
+                <label htmlFor="invite-password" className="field-label">
                   Password
                 </label>
                 <input
+                  id="invite-password"
                   type="password"
+                  autoComplete="new-password"
                   className="form-input"
-                  placeholder="Min 8 characters"
+                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={8}
@@ -239,7 +212,7 @@ export default function InviteAcceptPage() {
                 />
               </div>
 
-              {error && <p style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>}
+              {error && <p role="alert" style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>}
 
               <Button
                 type="submit"
@@ -247,16 +220,15 @@ export default function InviteAcceptPage() {
                 loading={submitting}
                 style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}
               >
-                Create Account & Join
+                Create account and join
               </Button>
 
               <div style={{ textAlign: 'center' }}>
                 <Link
                   to="/login"
                   style={{
-                    fontSize: 12,
+                    fontSize: 13,
                     color: 'var(--text-muted)',
-                    textDecoration: 'none',
                   }}
                 >
                   Already have an account? Sign in
@@ -265,18 +237,7 @@ export default function InviteAcceptPage() {
             </form>
           )}
         </div>
-
-        <p
-          style={{
-            textAlign: 'center',
-            marginTop: 24,
-            fontSize: 12,
-            color: 'var(--text-muted)',
-          }}
-        >
-          IRDoc - Incident Response Documentation Platform
-        </p>
-      </div>
+      </main>
     </div>
   )
 }

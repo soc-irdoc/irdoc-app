@@ -101,39 +101,30 @@ export function LoginPage() {
       style={{
         minHeight: '100vh',
         background: 'var(--bg-base)',
-        backgroundImage: `
-          radial-gradient(ellipse at 60% 0%, rgba(249,115,22,0.06) 0%, transparent 55%),
-          linear-gradient(var(--border-subtle) 1px, transparent 1px),
-          linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px)
-        `,
-        backgroundSize: 'auto, 40px 40px, 40px 40px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
       }}
     >
-      <div className="animate-enter-up" style={{ width: '100%', maxWidth: 400 }}>
+      <main className="animate-enter-up" style={{ width: '100%', maxWidth: 380 }}>
         {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <BrandLogo size={72} style={{ display: 'block', margin: '0 auto 16px' }} />
+        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+          <BrandLogo size={56} style={{ display: 'block', margin: '0 auto 12px' }} />
           <h1
             style={{
               fontFamily: 'var(--font-sans)',
-              fontSize: 32,
+              fontSize: 28,
               fontWeight: 600,
               color: 'var(--text-primary)',
-              letterSpacing: '-0.03em',
-              marginBottom: 6,
+              letterSpacing: '-0.01em',
+              marginBottom: 4,
             }}
           >
             IRDoc
           </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: 6 }}>
-            Incident Response, Documented.
-          </p>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            {needsSetup ? 'Create your admin account to get started' : 'Sign in to your workspace'}
+            Incident response, documented
           </p>
         </div>
 
@@ -141,102 +132,99 @@ export function LoginPage() {
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-panel)',
             padding: 32,
-            boxShadow: 'var(--shadow)',
           }}
         >
           {needsSetup ? (
             /* First-run setup */
             <form onSubmit={handleSetup} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
-                Initial Setup
-              </h2>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Full name"
-                value={setupName}
-                onChange={(e) => setSetupName(e.target.value)}
-                required
-                autoFocus
-              />
-              <input
-                type="email"
-                className="form-input"
-                placeholder="Admin email"
-                value={setupEmail}
-                onChange={(e) => setSetupEmail(e.target.value)}
-                required
-              />
-              <input
-                type="password"
-                className="form-input"
-                placeholder="Password (min 12 chars)"
-                value={setupPw}
-                onChange={(e) => setSetupPw(e.target.value)}
-                minLength={12}
-                required
-              />
-              {error && (
-                <p style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>
-              )}
-              <Button type="submit" variant="accent" loading={setupLoading} style={{ width: '100%' }}>
-                Create Account
-              </Button>
-            </form>
-          ) : (
-            /* Login form */
-            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: 6,
-                    display: 'block',
-                  }}
-                >
-                  Email
-                </label>
+                <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+                  Initial setup
+                </h2>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Create the admin account for this workspace</p>
+              </div>
+              <div>
+                <label htmlFor="setup-name" className="field-label">Full name</label>
                 <input
-                  type="email"
+                  id="setup-name"
+                  type="text"
                   className="form-input"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={setupName}
+                  onChange={(e) => setSetupName(e.target.value)}
+                  autoComplete="name"
                   required
                   autoFocus
                 />
               </div>
               <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: 6,
-                    display: 'block',
-                  }}
-                >
-                  Password
-                </label>
+                <label htmlFor="setup-email" className="field-label">Admin email</label>
                 <input
+                  id="setup-email"
+                  type="email"
+                  className="form-input"
+                  value={setupEmail}
+                  onChange={(e) => setSetupEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="setup-password" className="field-label">Password</label>
+                <input
+                  id="setup-password"
                   type="password"
                   className="form-input"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 12 characters"
+                  value={setupPw}
+                  onChange={(e) => setSetupPw(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={12}
                   required
                 />
               </div>
               {error && (
-                <p style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>
+                <p role="alert" style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>
+              )}
+              <Button type="submit" variant="accent" loading={setupLoading} style={{ width: '100%', justifyContent: 'center' }}>
+                Create account
+              </Button>
+            </form>
+          ) : (
+            /* Login form */
+            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
+                Sign in to your workspace
+              </h2>
+              <div>
+                <label htmlFor="login-email" className="field-label">Email</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  className="form-input"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                  required
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label htmlFor="login-password" className="field-label">Password</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="form-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+              </div>
+              {error && (
+                <p role="alert" style={{ fontSize: 13, color: 'var(--red)' }}>{error}</p>
               )}
               <Button
                 type="submit"
@@ -244,19 +232,18 @@ export function LoginPage() {
                 loading={login.isPending}
                 style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}
               >
-                Sign In
+                Sign in
               </Button>
 
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
-                  margin: '8px 0',
+                  gap: 12,
                 }}
               >
                 <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                   or
                 </span>
                 <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
@@ -280,18 +267,7 @@ export function LoginPage() {
             </form>
           )}
         </div>
-
-        <p
-          style={{
-            textAlign: 'center',
-            marginTop: 24,
-            fontSize: 12,
-            color: 'var(--text-muted)',
-          }}
-        >
-          IRDoc - Incident Response Documentation Platform
-        </p>
-      </div>
+      </main>
 
       {mfaChallengeToken && (
         <MFAVerifyModal

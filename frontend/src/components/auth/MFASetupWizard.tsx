@@ -94,8 +94,8 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
           }}
         />
       ))}
-      <div style={{ color: 'var(--text-muted)', fontSize: 11, whiteSpace: 'nowrap' }}>
-        {step} of 4
+      <div style={{ color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        Step {step} of 4
       </div>
     </div>
   )
@@ -107,9 +107,9 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
       {step === 1 && (
         <div style={{ textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <FaMobileScreenButton size={32} aria-hidden="true" />
+            <FaMobileScreenButton size={24} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
           </div>
-          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: 'var(--text-primary)' }}>
             Install an authenticator app
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -119,21 +119,21 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
             {['Google Authenticator', 'Authy', 'Microsoft Authenticator', '1Password'].map((app) => (
               <div key={app} style={{
                 background: 'var(--bg-elevated)', border: '1px solid var(--border)',
-                borderRadius: 8, padding: '8px 14px', fontSize: 12, color: 'var(--text-secondary)',
+                borderRadius: 'var(--radius-sm)', padding: '8px 12px', fontSize: 13, color: 'var(--text-secondary)',
               }}>
                 {app}
               </div>
             ))}
           </div>
-          <button className="btn btn-accent" style={{ width: '100%' }} onClick={handleHaveApp} disabled={loading}>
-            {loading ? 'Loading…' : "I have an app →"}
+          <button className="btn btn-accent" style={{ width: '100%', justifyContent: 'center' }} onClick={handleHaveApp} disabled={loading}>
+            {loading ? 'Loading…' : 'I have an app'}
           </button>
         </div>
       )}
 
       {step === 2 && secretUri && (
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: 'var(--text-primary)' }}>
             Scan this QR code
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -146,17 +146,17 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
             background: 'var(--bg-elevated)', border: '1px solid var(--border)',
             borderRadius: 8, padding: '10px 16px', marginBottom: 20,
           }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 4 }}>
-              Can't scan? Enter this key manually:
+            <div style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 4 }}>
+              Can't scan? Enter this key manually
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--accent)', letterSpacing: 2 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text-primary)', letterSpacing: 2 }}>
               {manualKey.match(/.{1,4}/g)?.join(' ')}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setStep(1)}>← Back</button>
-            <button className="btn btn-accent" style={{ flex: 2 }} onClick={() => setStep(3)}>
-              I've scanned it →
+            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setStep(1)}>Back</button>
+            <button className="btn btn-accent" style={{ flex: 2, justifyContent: 'center' }} onClick={() => setStep(3)}>
+              I've scanned it
             </button>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
 
       {step === 3 && (
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: 'var(--text-primary)' }}>
             Enter the 6-digit code
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
@@ -183,17 +183,17 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
             autoFocus
           />
           {codeError && (
-            <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 8 }}>{codeError}</div>
+            <div role="alert" style={{ color: 'var(--red)', fontSize: 13, marginBottom: 8 }}>{codeError}</div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setStep(2)}>← Back</button>
+            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setStep(2)}>Back</button>
             <button
               className="btn btn-accent"
               style={{ flex: 2 }}
               onClick={handleVerifyCode}
               disabled={loading || code.length < 6}
             >
-              {loading ? 'Verifying…' : 'Confirm →'}
+              {loading ? 'Verifying…' : 'Confirm'}
             </button>
           </div>
         </div>
@@ -201,7 +201,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
 
       {step === 4 && (
         <div>
-          <div style={{ fontWeight: 600, fontSize: 17, marginBottom: 6, textAlign: 'center', color: 'var(--text-primary)' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, textAlign: 'center', color: 'var(--text-primary)' }}>
             Save your backup codes
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16, textAlign: 'center' }}>
@@ -239,11 +239,11 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
           </label>
           <button
             className="btn btn-accent"
-            style={{ width: '100%' }}
+            style={{ width: '100%', justifyContent: 'center' }}
             onClick={handleEnterApp}
             disabled={!savedConfirmed}
           >
-            Enable Two-Factor Authentication <FaCheck size={12} aria-hidden="true" />
+            <FaCheck size={12} aria-hidden="true" /> Enable two-factor authentication
           </button>
         </div>
       )}
@@ -263,7 +263,7 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
         <div style={{
           position: 'relative', zIndex: 1,
           background: 'var(--bg-surface)', border: '1px solid var(--border)',
-          borderRadius: 12, padding: 32, width: '90%', maxWidth: 480,
+          borderRadius: 'var(--radius-panel)', padding: 32, width: '90%', maxWidth: 480,
           maxHeight: '90vh', overflowY: 'auto',
         }}>
           {content}
@@ -279,12 +279,12 @@ export function MFASetupWizard({ setupToken, asModal = false, onSuccess }: Props
     }}>
       <div style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
-        borderRadius: 12, padding: 40, width: '90%', maxWidth: 480,
+        borderRadius: 'var(--radius-panel)', padding: 40, width: '90%', maxWidth: 480,
       }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <BrandLogo size={56} style={{ display: 'block', margin: '0 auto 10px' }} />
           <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>IRDoc</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>
+          <div style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
             Two-factor authentication setup required
           </div>
         </div>
