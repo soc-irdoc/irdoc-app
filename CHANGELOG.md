@@ -11,6 +11,11 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+### Security
+
+- **python-jose replaced with PyJWT** for all token handling: sign-in, refresh, MFA and Entra SSO ID-token checks. This removes python-jose (CVE-2026-85394, algorithm confusion) and its ecdsa dependency (Minerva timing attack), neither of which has a fix upstream. Neither was exploitable in IRDoc, but both kept the dependency scans red. Existing sessions stay valid after the upgrade; nobody is signed out.
+- The frontend image now ships with the patched OpenSSL (3.5.9-r1) and libxml2 (2.13.9-r3) packages from Alpine.
+
 ## [0.2.1-alpha] - 2026-11-16
 
 ### Upgrade notes

@@ -44,22 +44,22 @@ def test_access_token_rejected_as_mfa_challenge():
 
 def test_mfa_challenge_expires_in_5_minutes():
     token = create_mfa_challenge_token(USER_ID, ORG_ID)
-    from jose import jwt as jose_jwt
+    import jwt
 
     from app.core.config import get_settings
     settings = get_settings()
-    payload = jose_jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+    payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
     remaining = payload["exp"] - time.time()
     assert 250 <= remaining <= 310  # 5 minutes ±1 min tolerance
 
 
 def test_mfa_setup_expires_in_10_minutes():
     token = create_mfa_setup_token(USER_ID, ORG_ID)
-    from jose import jwt as jose_jwt
+    import jwt
 
     from app.core.config import get_settings
     settings = get_settings()
-    payload = jose_jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+    payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
     remaining = payload["exp"] - time.time()
     assert 550 <= remaining <= 620  # 10 minutes ±1 min tolerance
 

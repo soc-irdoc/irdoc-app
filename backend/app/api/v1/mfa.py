@@ -10,10 +10,9 @@ DELETE /auth/mfa/disable                  - Disable MFA (access token)
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import jwt as _jose_jwt
-from jose.exceptions import JWTError as _JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -47,8 +46,9 @@ async def _get_user_for_setup(
     token = credentials.credentials
 
     try:
-        unverified = _jose_jwt.get_unverified_claims(token)
-    except _JWTError:
+        # Only the type is read here; decode_token below verifies the signature.
+        unverified = jwt.decode(token, options={"verify_signature": False})
+    except jwt.PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
     token_type = unverified.get("type")

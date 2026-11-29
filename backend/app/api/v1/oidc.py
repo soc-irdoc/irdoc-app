@@ -12,10 +12,9 @@ import time
 from urllib.parse import quote
 
 import httpx
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from jose import JWTError
-from jose import jwt as jose_jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,6 +62,29 @@ async def _fetch_jwks(tenant_id: str) -> dict:
         raise HTTPException(status_code=502, detail="Failed to fetch Azure signing keys")
     _jwks_cache[tenant_id] = (jwks, time.monotonic() + 3600)
     return jwks
+
+
+def _verify_id_token(id_token: str, jwks: dict, *, audience: str, issuer: str) -> dict:
+    """Check an Azure ID token against the tenant's JWKS and return its claims.
+
+    Picks the signing key by the token's `kid`, then verifies the RS256
+    signature, audience, issuer and expiry. Raises jwt.PyJWTError on any failure.
+    """
+    kid = jwt.get_unverified_header(id_token).get("kid")
+    keys = jwt.PyJWKSet.from_dict(jwks).keys
+    key = next((k for k in keys if k.key_id == kid), None)
+    if key is None and kid is None and len(keys) == 1:
+        key = keys[0]
+    if key is None:
+        raise jwt.InvalidKeyError(f"No Azure signing key matches kid {kid!r}")
+    return jwt.decode(
+        id_token,
+        key.key,
+        algorithms=["RS256"],
+        audience=audience,
+        issuer=issuer,
+        options={"require": ["exp", "aud", "iss"]},
+    )
 
 
 def _check_sso_feature():
@@ -201,15 +223,8 @@ async def oidc_callback(
     try:
         jwks = await _fetch_jwks(cfg.tenant_id)
         expected_issuer = f"https://login.microsoftonline.com/{cfg.tenant_id}/v2.0"
-        claims = jose_jwt.decode(
-            id_token,
-            jwks,
-            algorithms=["RS256"],
-            audience=cfg.client_id,
-            issuer=expected_issuer,
-            options={"verify_exp": True},
-        )
-    except JWTError as exc:
+        claims = _verify_id_token(id_token, jwks, audience=cfg.client_id, issuer=expected_issuer)
+    except jwt.PyJWTError as exc:
         logger.error("OIDC ID token verification failed: %s", exc)
         raise HTTPException(status_code=401, detail="ID token signature or claims validation failed")
     except Exception as exc:
