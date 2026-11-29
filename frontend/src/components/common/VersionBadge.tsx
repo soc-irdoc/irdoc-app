@@ -24,10 +24,12 @@ export function VersionBadge({ compact = false }: Props) {
   const style: React.CSSProperties = {
     display: 'inline-block',
     maxWidth: '100%',
-    padding: '2px 8px',
+    // Compact form has to fit the 44px collapsed nav column
+    padding: compact ? '2px 3px' : '2px 8px',
     borderRadius: 999,
     fontSize: compact ? 10 : 11,
-    fontWeight: 600,
+    fontWeight: 500,
+    fontVariantNumeric: 'tabular-nums',
     lineHeight: 1.5,
     whiteSpace: 'nowrap',
     overflow: 'hidden',

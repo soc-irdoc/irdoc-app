@@ -265,6 +265,21 @@ textarea.form-input {
   color: var(--text-primary);
 }
 
+/* ── LEFT NAV ROWS ─────────────────────────────────────── */
+/* Selection is a surface step with a hairline and an accent icon, not a tint. */
+.nav-row {
+  background: transparent;
+  box-shadow: none;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.nav-row:hover {
+  background: var(--bg-elevated);
+}
+.nav-row[data-active='true'] {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
 /* Incident title rename pencil (#125): shown on hover or keyboard focus */
 .editable-title-pen {
   flex-shrink: 0;
