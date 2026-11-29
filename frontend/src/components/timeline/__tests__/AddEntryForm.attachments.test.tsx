@@ -35,7 +35,7 @@ function addEntryWithFiles(files: File[]) {
   const { container } = render(<AddEntryForm incidentId="incident-1" />)
   fireEvent.change(screen.getByPlaceholderText(/Describe what happened/i), { target: { value: 'x' } })
   fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files } })
-  fireEvent.click(screen.getByRole('button', { name: 'Add Entry' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
 }
 
 describe('AddEntryForm attachments', () => {

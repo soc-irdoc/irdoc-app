@@ -27,13 +27,12 @@ const ENTRY_TYPES: { value: EntryType; label: string }[] = [
   { value: 'note', label: 'Note' },
 ]
 
+// Same as .field-label in global.css
 const LABEL_STYLE: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 600,
-  color: 'var(--text-muted)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
-  marginBottom: 5,
+  fontSize: 12,
+  fontWeight: 500,
+  color: 'var(--text-secondary)',
+  marginBottom: 8,
   display: 'block',
 }
 
@@ -206,7 +205,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
   if (!entry) return null
 
   return (
-    <Modal open={!!entry} onClose={onClose} title="Edit Timeline Entry">
+    <Modal open={!!entry} onClose={onClose} title="Edit timeline entry">
       <form onSubmit={handleSubmit}>
         {/* Row 1: type, date, time, source */}
         <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
@@ -267,14 +266,14 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={5}
-            style={{ minHeight: 100, fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}
+            style={{ minHeight: 100, fontFamily: 'var(--font-sans)', fontSize: 14, lineHeight: 1.6 }}
           />
         </div>
 
         {/* Existing attachments */}
         {visibleAttachments.length > 0 && (
           <div style={{ marginBottom: 12 }}>
-            <label style={LABEL_STYLE}>Existing Attachments</label>
+            <label style={LABEL_STYLE}>Existing attachments</label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {visibleAttachments.map((att) => (
                 <div
@@ -327,7 +326,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
         {/* Asset picker */}
         {allAssets.length > 0 && (
           <div style={{ marginTop: 12 }}>
-            <label style={LABEL_STYLE}><FaDesktop size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} /> Linked Assets</label>
+            <label style={LABEL_STYLE}><FaDesktop size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} /> Linked assets</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {allAssets.map((asset) => {
                 const linked = localLinkedAssetIds.has(asset.id)
@@ -381,7 +380,7 @@ export function EditEntryModal({ entry, incidentId, onClose }: EditEntryModalPro
             loading={updateEntry.isPending}
             disabled={!description.trim()}
           >
-            Save Changes
+            Save changes
           </Button>
         </div>
       </form>

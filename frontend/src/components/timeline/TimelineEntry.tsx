@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+// Card hover, pinned state, hover/focus actions and attachment chips: .tl-* in global.css
 import { useDeleteTimelineEntry, usePinTimelineEntry } from '@/hooks/useTimeline'
 import { ENTRY_TYPE_CONFIG } from '@/types/timeline'
 import type { TimelineEntry as TEntry, Attachment } from '@/types/timeline'
@@ -16,13 +17,13 @@ interface TimelineEntryProps {
   onEditRequest?: (entry: TEntry) => void
 }
 
-const DOT_STYLES: Record<string, { bg: string; border: string }> = {
-  detection:   { bg: 'var(--bg-elevated)', border: 'var(--red)' },
-  analysis:    { bg: 'var(--bg-elevated)', border: 'var(--blue)' },
-  containment: { bg: 'var(--bg-elevated)', border: 'var(--yellow)' },
-  evidence:    { bg: 'var(--bg-elevated)', border: 'var(--purple)' },
-  comms:       { bg: 'var(--bg-elevated)', border: 'var(--green)' },
-  note:        { bg: 'var(--bg-elevated)', border: 'var(--border)' },
+const DOT_STYLES: Record<string, { border: string }> = {
+  detection:   { border: 'var(--red)' },
+  analysis:    { border: 'var(--blue)' },
+  containment: { border: 'var(--yellow)' },
+  evidence:    { border: 'var(--purple)' },
+  comms:       { border: 'var(--green)' },
+  note:        { border: 'var(--text-muted)' },
 }
 
 const BADGE_STYLES: Record<string, { bg: string; color: string }> = {
@@ -38,7 +39,6 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
   const addToast = useUIStore((s) => s.addToast)
   const deleteEntry = useDeleteTimelineEntry(incidentId)
   const pinEntry = usePinTimelineEntry(incidentId)
-  const [hovered, setHovered] = useState(false)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null)
   const [loadingAttachmentId, setLoadingAttachmentId] = useState<string | null>(null)
@@ -98,79 +98,72 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
     <>
       <div
         id={`entry-${entry.id}`}
-        className="animate-slide-in"
-        style={{ display: 'flex', gap: 20, marginBottom: 20, position: 'relative', scrollMarginTop: 16 }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        className="tl-entry animate-slide-in"
+        style={{ display: 'flex', gap: 16, marginBottom: 16, position: 'relative', scrollMarginTop: 16 }}
       >
-        {/* Dot */}
+        {/* Dot: the entry type, centred on the rail */}
         <div
           style={{
-            width: 40,
-            height: 40,
+            width: 32,
+            height: 32,
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 16,
             flexShrink: 0,
-            border: `2px solid ${dotStyle.border}`,
-            background: dotStyle.bg,
-            marginTop: 2,
+            border: `1px solid ${dotStyle.border}`,
+            background: 'var(--bg-surface)',
+            marginTop: 8,
             zIndex: 1,
           }}
         >
-          <config.icon size={16} aria-hidden="true" style={{ color: dotStyle.border }} />
+          <config.icon size={14} aria-hidden="true" style={{ color: dotStyle.border }} />
         </div>
 
         {/* Card */}
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div
+            className="tl-card"
+            data-pinned={entry.is_pinned}
             style={{
               background: 'var(--bg-surface)',
-              border: `1px solid ${entry.is_pinned ? 'var(--accent)' : 'var(--border)'}`,
-              borderRadius: 12,
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-card)',
               padding: 16,
-              transition: 'border-color 0.15s, box-shadow 0.15s',
-              boxShadow: entry.is_pinned
-                ? 'inset 3px 0 0 var(--accent)'
-                : hovered
-                ? 'var(--shadow)'
-                : 'none',
             }}
           >
             {/* Header */}
             <div
               style={{
                 display: 'flex',
-                alignItems: 'flex-start',
+                alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: 10,
+                marginBottom: 8,
                 gap: 12,
+                minHeight: 28,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-muted)' }}>
                 {/* Time */}
-                <span
+                <time
+                  dateTime={entry.occurred_at}
                   style={{
                     fontFamily: 'var(--font-mono)',
+                    fontVariantNumeric: 'tabular-nums',
                     fontSize: 12,
-                    color: 'var(--accent)',
-                    fontWeight: 500,
+                    color: 'var(--text-secondary)',
                   }}
                 >
                   {formatDateTime(entry.occurred_at)}
-                </span>
+                </time>
 
                 {/* Type badge */}
                 <span
                   style={{
-                    fontSize: 10,
-                    fontWeight: 600,
+                    fontSize: 11,
+                    fontWeight: 500,
                     padding: '2px 8px',
-                    borderRadius: 4,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
+                    borderRadius: 'var(--radius-sm)',
                     background: badgeStyle.bg,
                     color: badgeStyle.color,
                   }}
@@ -180,49 +173,30 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
 
                 {/* Pin indicator */}
                 {entry.is_pinned && (
-                  <FaThumbtack size={12} aria-hidden="true" title="Pinned" />
+                  <FaThumbtack size={12} aria-label="Pinned" style={{ color: 'var(--accent)' }} />
                 )}
 
                 {/* Author */}
-                {entry.author_name && (
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    by {entry.author_name}
-                  </span>
-                )}
+                {entry.author_name && <span>by {entry.author_name}</span>}
 
                 {/* Effort (#165) */}
                 {entry.time_spent_minutes != null && (
                   <span
                     title="Time spent on this activity"
-                    style={{ fontSize: 11, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >
-                    <FaClock size={10} aria-hidden="true" /> {formatMinutes(entry.time_spent_minutes)}
+                    <FaClock size={11} aria-hidden="true" /> {formatMinutes(entry.time_spent_minutes)}
                   </span>
                 )}
 
                 {/* Source */}
                 {entry.source && (
-                  <span
-                    style={{
-                      fontSize: 11,
-                      color: 'var(--text-muted)',
-                      fontFamily: 'var(--font-mono)',
-                    }}
-                  >
-                    via {entry.source}
-                  </span>
+                  <span style={{ fontFamily: 'var(--font-mono)' }}>via {entry.source}</span>
                 )}
               </div>
 
-              {/* Actions (visible on hover) */}
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 4,
-                  opacity: hovered ? 1 : 0,
-                  transition: 'opacity 0.15s',
-                }}
-              >
+              {/* Actions: shown on hover and on keyboard focus */}
+              <div className="tl-actions" style={{ display: 'flex', gap: 4 }}>
                 {onEditRequest && (
                   <button
                     className="icon-btn"
@@ -230,7 +204,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                     aria-label="Edit entry"
                     title="Edit"
                   >
-                    <FaPen size={16} aria-hidden="true" />
+                    <FaPen size={14} aria-hidden="true" />
                   </button>
                 )}
                 <button
@@ -239,16 +213,15 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                   aria-label={entry.is_pinned ? 'Unpin entry' : 'Pin entry'}
                   title={entry.is_pinned ? 'Unpin' : 'Pin'}
                 >
-                  <FaThumbtack size={16} aria-hidden="true" />
+                  <FaThumbtack size={14} aria-hidden="true" />
                 </button>
                 <button
-                  className="icon-btn"
+                  className="icon-btn icon-btn-danger"
                   onClick={handleDelete}
                   aria-label="Delete entry"
                   title="Delete"
-                  style={{ color: 'var(--red)' }}
                 >
-                  <FaTrashCan size={16} aria-hidden="true" />
+                  <FaTrashCan size={14} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -256,11 +229,11 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
             {/* Description */}
             <p
               style={{
-                fontSize: 13,
-                lineHeight: 1.7,
+                fontSize: 14,
+                lineHeight: 1.6,
                 color: 'var(--text-primary)',
-                fontFamily: 'var(--font-mono)',
                 whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
               }}
             >
               {entry.description}
@@ -274,35 +247,15 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
                     key={att.id}
                     className="tl-attach-item"
                     style={{
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 8,
-                      padding: '6px 10px',
-                      fontSize: 11,
-                      color: loadingAttachmentId === att.id ? 'var(--text-muted)' : 'var(--text-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
                       cursor: loadingAttachmentId === att.id ? 'wait' : 'pointer',
-                      transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
-                      fontFamily: 'var(--font-mono)',
                       opacity: loadingAttachmentId === att.id ? 0.6 : 1,
                     }}
                     onClick={() => handleAttachmentClick(att)}
                     disabled={loadingAttachmentId === att.id}
-                    onMouseEnter={(e) => {
-                      if (loadingAttachmentId === att.id) return
-                      e.currentTarget.style.borderColor = 'var(--blue)'
-                      e.currentTarget.style.color = 'var(--blue)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--border)'
-                      e.currentTarget.style.color = 'var(--text-secondary)'
-                    }}
                   >
                     {att.mime_type && isImageMime(att.mime_type)
-                      ? <FaImage size={14} aria-hidden="true" />
-                      : <FaPaperclip size={14} aria-hidden="true" />}
+                      ? <FaImage size={12} aria-hidden="true" />
+                      : <FaPaperclip size={12} aria-hidden="true" />}
                     {att.original_name}
                   </button>
                 ))}
@@ -310,7 +263,7 @@ export function TimelineEntryCard({ entry, incidentId, onEditRequest }: Timeline
             )}
 
             {/* Relative time */}
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8 }}>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }} title={`Added ${formatDateTime(entry.created_at)}`}>
               {formatRelative(entry.created_at)}
             </p>
           </div>

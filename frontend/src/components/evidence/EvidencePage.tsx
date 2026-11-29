@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { FaArrowDown, FaArrowUp, FaBoxArchive, FaCopy, FaDownload, FaEye, FaFileCsv } from 'react-icons/fa6'
+import { FaArrowDown, FaArrowUp, FaCopy, FaDownload, FaEye, FaFileCsv } from 'react-icons/fa6'
 import { useEvidenceFiles, useEvidenceIOCs } from '@/hooks/useEvidence'
 import {
   EVIDENCE_PAGE_SIZES,
@@ -43,9 +43,9 @@ const COLUMNS: Array<{ key: EvidenceSortKey; label: string }> = [
 ]
 
 const cellStyle: React.CSSProperties = {
-  padding: '8px 10px',
-  fontSize: 12,
-  borderBottom: '1px solid var(--border)',
+  padding: '12px',
+  fontSize: 13,
+  borderBottom: '1px solid var(--border-subtle)',
   verticalAlign: 'top',
   color: 'var(--text-primary)',
 }
@@ -165,16 +165,15 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
     <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         {/* Same header as the other incident tabs (Summary, Timeline, IOCs, Reports) - #144 */}
-        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', margin: 0 }}>
-          <FaBoxArchive size={24} aria-hidden="true" /> Evidence Register
+        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', margin: 0 }}>
+          Evidence register
         </h2>
-        <div style={{ display: 'flex', gap: 4 }} role="tablist" aria-label="Evidence view">
+        <div className="segmented" role="tablist" aria-label="Evidence view">
           {(['files', 'iocs'] as const).map((v) => (
             <button
               key={v}
               role="tab"
               aria-selected={query.view === v}
-              className={`btn btn-sm ${query.view === v ? 'btn-accent' : 'btn-ghost'}`}
               onClick={() => updateQuery({ view: v })}
             >
               {v === 'files' ? 'Files' : 'IOCs'}
@@ -194,7 +193,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
             <input
               type="search"
               className="form-input"
-              placeholder="Search name or hash..."
+              placeholder="Search name or hash"
               aria-label="Search name or hash"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -204,6 +203,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
               <select
                 className="form-input"
                 aria-label="Filter by source"
+                style={{ fontFamily: 'var(--font-sans)' }}
                 value={query.kind}
                 onChange={(e) => updateQuery({ kind: e.target.value as EvidenceQuery['kind'] })}
               >
@@ -216,6 +216,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
               <select
                 className="form-input"
                 aria-label="Filter by type"
+                style={{ fontFamily: 'var(--font-sans)' }}
                 value={query.type}
                 onChange={(e) => updateQuery({ type: e.target.value as EvidenceTypeFilter })}
               >
@@ -244,7 +245,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
             />
           ) : (
             <>
-              <div style={{ overflowX: 'auto' }}>
+              <div className="data-table" style={{ overflowX: 'auto', marginBottom: 16 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
@@ -275,15 +276,15 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                     {rows.map((f) => (
                       <tr key={f.id} data-testid="evidence-row">
                         <td style={cellStyle}>
-                          <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>{f.original_name}</div>
+                          <div style={{ fontWeight: 500, wordBreak: 'break-all' }}>{f.original_name}</div>
                           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
-                            {f.is_screenshot && <span className="chip chip-muted" style={{ fontSize: 9 }}>SCREENSHOT</span>}
+                            {f.is_screenshot && <span className="chip chip-muted">SCREENSHOT</span>}
                             {(f.ioc_matches ?? []).map((m) => (
                               <button
                                 key={m.id}
                                 type="button"
                                 className="chip chip-red"
-                                style={{ fontSize: 9, cursor: 'pointer' }}
+                                style={{ cursor: 'pointer' }}
                                 title={`SHA-256 matches IOC ${m.value}`}
                                 onClick={() => navigate(`/incidents/${incidentId}/iocs?ioc=${m.id}`)}
                               >
@@ -298,18 +299,17 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                               <button
                                 type="button"
                                 className="link-btn"
-                                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', textAlign: 'left', fontSize: 12 }}
                                 onClick={() => navigate(`/incidents/${incidentId}/timeline?entry=${f.source!.entry_id}`)}
                               >
                                 {entryLabel(f.source)}
                               </button>
                               {f.source.excerpt && (
-                                <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>{f.source.excerpt}</div>
+                                <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{f.source.excerpt}</div>
                               )}
                               {f.assets && f.assets.length > 0 && (
                                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                                   {f.assets.map((a) => (
-                                    <span key={a.id} className="chip chip-blue" style={{ fontSize: 9 }} title={a.asset_type}>{a.name}</span>
+                                    <span key={a.id} className="chip chip-blue" title={a.asset_type}>{a.name}</span>
                                   ))}
                                 </div>
                               )}
@@ -321,7 +321,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                                       key={i.id}
                                       type="button"
                                       className="chip chip-red"
-                                      style={{ fontSize: 9, cursor: 'pointer', border: 'none', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                                      style={{ cursor: 'pointer', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}
                                       title={`IOC (${i.ioc_type}): ${i.value}`}
                                       onClick={() => navigate(`/incidents/${incidentId}/iocs?ioc=${i.id}`)}
                                     >
@@ -335,22 +335,22 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                             <span style={{ color: 'var(--text-secondary)' }}>Incident</span>
                           )}
                         </td>
-                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: 11 }}>{f.mime_type ?? 'unknown'}</td>
-                        <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{f.file_size != null ? fileSize(f.file_size) : '-'}</td>
+                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>{f.mime_type ?? 'unknown'}</td>
+                        <td style={{ ...cellStyle, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{f.file_size != null ? fileSize(f.file_size) : '-'}</td>
                         <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>
-                          <code title={f.sha256} style={{ fontSize: 11 }}>{f.sha256.slice(0, 12)}…</code>
+                          <code title={f.sha256} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>{f.sha256.slice(0, 12)}…</code>
                           <button type="button" className="icon-btn" onClick={() => copyHash(f.sha256)} aria-label={`Copy SHA-256 of ${f.original_name}`}>
-                            <FaCopy size={11} aria-hidden="true" />
+                            <FaCopy size={12} aria-hidden="true" />
                           </button>
                         </td>
-                        <td style={cellStyle}>{f.uploaded_by_name ?? '-'}</td>
-                        <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{formatDateTime(f.uploaded_at)}</td>
+                        <td style={{ ...cellStyle, color: 'var(--text-secondary)' }}>{f.uploaded_by_name ?? '-'}</td>
+                        <td style={{ ...cellStyle, whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--text-secondary)' }}>{formatDateTime(f.uploaded_at)}</td>
                         <td style={{ ...cellStyle, whiteSpace: 'nowrap', textAlign: 'right' }}>
                           <button type="button" className="icon-btn" onClick={() => handlePreview(f)} aria-label={`Preview ${f.original_name}`} title="Preview">
-                            <FaEye size={13} aria-hidden="true" />
+                            <FaEye size={14} aria-hidden="true" />
                           </button>
                           <button type="button" className="icon-btn" onClick={() => handleDownload(f)} aria-label={`Download ${f.original_name}`} title="Download">
-                            <FaDownload size={13} aria-hidden="true" />
+                            <FaDownload size={14} aria-hidden="true" />
                           </button>
                         </td>
                       </tr>
@@ -376,6 +376,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
       ) : (iocs.data ?? []).length === 0 ? (
         <EmptyState title="No IOCs yet" description="IOCs added to this incident appear here." />
       ) : (
+        <div className="data-table" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
@@ -391,14 +392,15 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                 <td style={{ ...cellStyle, wordBreak: 'break-all' }}>
                   <button
                     type="button"
-                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-mono)', fontSize: 11 }}
+                    className="link-btn"
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
                     onClick={() => navigate(`/incidents/${incidentId}/iocs?ioc=${ioc.id}`)}
                   >
                     {ioc.value}
                   </button>
                 </td>
                 <td style={cellStyle}>
-                  <span className={`chip ${TLP_COLORS[ioc.tlp_level as TLPLevel] ?? 'chip-muted'}`} style={{ fontSize: 9 }}>
+                  <span className={`chip ${TLP_COLORS[ioc.tlp_level as TLPLevel] ?? 'chip-muted'}`}>
                     TLP:{ioc.tlp_level.toUpperCase()}
                   </span>
                 </td>
@@ -411,14 +413,14 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                         <div key={e.entry_id}>
                           <button
                             type="button"
-                            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', fontSize: 12 }}
+                            className="link-btn"
                             onClick={() => navigate(`/incidents/${incidentId}/timeline?entry=${e.entry_id}`)}
                           >
                             {entryLabel(e)}
                           </button>
                         </div>
                       ))}
-                      <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{ioc.file_count} file(s) on these entries</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{ioc.file_count} file(s) on these entries</div>
                     </>
                   )}
                 </td>
@@ -427,7 +429,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
                     <button
                       type="button"
                       className="chip chip-red"
-                      style={{ fontSize: 9, cursor: 'pointer' }}
+                      style={{ cursor: 'pointer' }}
                       onClick={() => updateQuery({ view: 'files', search: ioc.value.trim() })}
                     >
                       {ioc.matching_files.length} MATCHING FILE{ioc.matching_files.length > 1 ? 'S' : ''}
@@ -440,6 +442,7 @@ export function EvidencePage({ incidentId }: EvidencePageProps) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <ImageLightbox url={lightboxUrl} onClose={closeLightbox} />

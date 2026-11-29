@@ -25,7 +25,7 @@ vi.mock('@/stores/uiStore', () => ({
 
 async function submit() {
   fireEvent.change(screen.getByPlaceholderText(/Describe what happened/i), { target: { value: 'x' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Add Entry' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
   await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
   return mutateAsync.mock.calls[0][0]
 }

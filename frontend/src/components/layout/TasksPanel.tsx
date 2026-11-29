@@ -44,22 +44,23 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
       {/* Header */}
       <div
         style={{
-          padding: '14px 16px',
+          padding: '0 16px',
+          height: 48,
           borderBottom: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
         }}
       >
-        <h2 style={{ fontSize: 13, fontWeight: 600, flex: 1, color: 'var(--text-primary)' }}>
+        <h2 style={{ fontSize: 14, fontWeight: 600, flex: 1, color: 'var(--text-primary)' }}>
           Tasks
         </h2>
         <span
           style={{
-            fontSize: 11,
-            fontWeight: 600,
+            fontSize: 12,
             color: 'var(--text-muted)',
             fontFamily: 'var(--font-mono)',
+            fontVariantNumeric: 'tabular-nums',
           }}
         >
           {done}/{tasks.length}
@@ -67,18 +68,18 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
       </div>
 
       {/* Progress bar */}
-      <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-subtle)' }}>
+      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)' }}>
         <ProgressBar
           value={progress}
           color={progress === 100 ? 'var(--green)' : 'var(--accent)'}
         />
-        <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+        <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>
           {progress}% complete
         </p>
       </div>
 
       {/* Task list */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
         {isLoading ? (
           <div className="flex justify-center py-8">
             <LoadingSpinner size="sm" />
@@ -92,13 +93,12 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
             <div key={phase} style={{ marginBottom: 16 }}>
               <p
                 style={{
-                  fontSize: 10,
-                  fontWeight: 600,
+                  fontSize: 12,
+                  fontWeight: 500,
                   color: 'var(--text-muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.8px',
-                  marginBottom: 8,
-                  padding: '0 4px',
+                  textTransform: 'capitalize',
+                  marginBottom: 4,
+                  padding: '0 8px',
                 }}
               >
                 {phase}
@@ -106,51 +106,50 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
               {phaseTasks
                 .sort((a, b) => a.sort_order - b.sort_order)
                 .map((task) => (
-                  <div
+                  <button
                     key={task.id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={task.status === 'done'}
+                    className="task-row"
                     onClick={() => toggleTask(task)}
                     style={{
                       display: 'flex',
                       alignItems: 'flex-start',
-                      gap: 10,
-                      padding: '9px 10px',
-                      borderRadius: 8,
+                      gap: 12,
+                      width: '100%',
+                      padding: 8,
+                      border: 'none',
+                      borderRadius: 'var(--radius-control)',
+                      textAlign: 'left',
                       cursor: 'pointer',
-                      marginBottom: 2,
-                      transition: 'background 0.1s',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'var(--bg-elevated)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent'
                     }}
                   >
                     {/* Checkbox */}
-                    <div
+                    <span
+                      aria-hidden="true"
                       style={{
                         width: 16,
                         height: 16,
                         borderRadius: 4,
-                        border: `2px solid ${task.status === 'done' ? 'var(--green)' : 'var(--border)'}`,
+                        border: `1px solid ${task.status === 'done' ? 'var(--green)' : 'var(--text-muted)'}`,
                         background: task.status === 'done' ? 'var(--green)' : 'transparent',
                         flexShrink: 0,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        marginTop: 1,
-                        transition: 'background-color 0.12s, color 0.12s, border-color 0.12s',
-                        fontSize: 10,
+                        marginTop: 2,
+                        transition: 'background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease)',
                         color: '#fff',
                       }}
                     >
-                      {task.status === 'done' && <FaCheck size={9} aria-hidden="true" />}
-                    </div>
+                      {task.status === 'done' && <FaCheck size={10} />}
+                    </span>
 
                     {/* Text */}
                     <span
                       style={{
-                        fontSize: 12,
+                        fontSize: 13,
                         lineHeight: 1.5,
                         flex: 1,
                         textDecoration: task.status === 'done' ? 'line-through' : 'none',
@@ -163,11 +162,11 @@ export function TasksPanel({ incidentId }: TasksPanelProps) {
                     {/* Priority */}
                     <span
                       className={`chip ${PRIORITY_COLORS[task.priority]}`}
-                      style={{ fontSize: 9, padding: '1px 5px', marginLeft: 'auto' }}
+                      style={{ marginLeft: 'auto', marginTop: 1 }}
                     >
                       {task.priority.toUpperCase()}
                     </span>
-                  </div>
+                  </button>
                 ))}
             </div>
           ))

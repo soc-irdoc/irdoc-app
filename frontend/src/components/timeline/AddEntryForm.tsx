@@ -184,27 +184,19 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
       onBlur={() => setFocused(false)}
       style={{
         background: 'var(--bg-surface)',
-        border: `1px dashed ${focused ? 'var(--accent)' : 'var(--border)'}`,
-        borderRadius: 12,
+        border: `1px solid ${focused ? 'var(--text-muted)' : 'var(--border)'}`,
+        borderRadius: 'var(--radius-card)',
         padding: 20,
-        marginBottom: 28,
-        transition: 'border-color 0.2s',
+        marginBottom: 24,
+        transition: 'border-color var(--dur-fast) var(--ease)',
       }}
     >
       {/* Row 1: type, date, time, source */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
         {/* Type */}
         <div className="form-group" style={{ minWidth: 130 }}>
           <label
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 5,
-              display: 'block',
-            }}
+            className="field-label"
           >
             Type
           </label>
@@ -225,15 +217,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
         {/* Date */}
         <div className="form-group" style={{ minWidth: 130 }}>
           <label
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 5,
-              display: 'block',
-            }}
+            className="field-label"
           >
             Date
           </label>
@@ -251,15 +235,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
         {/* Time */}
         <div className="form-group" style={{ minWidth: 120 }}>
           <label
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 5,
-              display: 'block',
-            }}
+            className="field-label"
           >
             Time
           </label>
@@ -282,7 +258,9 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
               title={live ? 'Following the current time' : 'Reset date and time to now'}
               style={{ whiteSpace: 'nowrap', color: live ? 'var(--green)' : undefined }}
             >
-              {live ? '● Live' : 'Now'}
+              {live
+                ? <><span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />Live</>
+                : 'Now'}
             </button>
           </div>
         </div>
@@ -290,22 +268,14 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
         {/* Source */}
         <div className="form-group" style={{ flex: 1, minWidth: 140 }}>
           <label
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 5,
-              display: 'block',
-            }}
+            className="field-label"
           >
             Source
           </label>
           <input
             type="text"
             className="form-input"
-            placeholder="SIEM alert, Splunk, email..."
+            placeholder="SIEM alert, Splunk, email…"
             value={source}
             onChange={(e) => setSource(e.target.value)}
           />
@@ -317,11 +287,11 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
         <textarea
           ref={inputRef}
           className="form-input"
-          placeholder="Describe what happened, what you observed, what actions were taken..."
+          placeholder="Describe what happened, what you observed, what actions were taken…"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
-          style={{ minHeight: 90, fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}
+          style={{ minHeight: 96, fontFamily: 'var(--font-sans)', fontSize: 14, lineHeight: 1.6 }}
         />
       </div>
 
@@ -395,7 +365,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
                   >
                     <Icon icon={ASSET_TYPE_ICONS[asset.asset_type as AssetType] ?? FaBox} size={14} />
                     <span>{asset.name}</span>
-                    <span style={{ fontSize: 10, opacity: 0.6 }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       {ASSET_TYPE_LABELS[asset.asset_type as AssetType]}
                     </span>
                   </button>
@@ -470,7 +440,7 @@ export function AddEntryForm({ incidentId, inputRef }: AddEntryFormProps) {
           loading={createEntry.isPending}
           disabled={!description.trim()}
         >
-          Add Entry
+          Add entry
         </Button>
       </div>
     </form>

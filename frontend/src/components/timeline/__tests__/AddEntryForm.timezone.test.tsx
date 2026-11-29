@@ -55,7 +55,7 @@ describe('AddEntryForm timezone handling', () => {
     fireEvent.change(screen.getByPlaceholderText(/Describe what happened/i), {
       target: { value: 'Test entry' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Entry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
 
     await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
 

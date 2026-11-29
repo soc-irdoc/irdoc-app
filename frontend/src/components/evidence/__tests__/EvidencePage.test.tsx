@@ -59,7 +59,7 @@ describe('EvidencePage (#150)', () => {
   it('lists files with their source, chips and hash match', () => {
     renderAt()
 
-    expect(screen.getByRole('heading', { name: 'Evidence Register' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Evidence register' })).toBeInTheDocument()
     expect(screen.getAllByTestId('evidence-row')).toHaveLength(2)
     expect(screen.getByText('Found on WS-01')).toBeInTheDocument()
     expect(screen.getByText('WS-01')).toBeInTheDocument()

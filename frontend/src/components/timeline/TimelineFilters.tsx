@@ -24,27 +24,30 @@ export function TimelineFilters({ active, onChange, onExportCSV }: TimelineFilte
         display: 'flex',
         alignItems: 'center',
         gap: 8,
-        marginBottom: 20,
+        marginBottom: 16,
         flexWrap: 'wrap',
       }}
     >
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
-        {FILTER_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() => onChange(opt.value)}
-            className={`btn btn-sm ${active === opt.value ? 'btn-accent' : 'btn-ghost'}`}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div style={{ flex: 1 }}>
+        <div className="segmented" role="group" aria-label="Filter by entry type">
+          {FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              aria-pressed={active === opt.value}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
       <button
         className="btn btn-ghost btn-sm"
         onClick={onExportCSV}
         title="Export timeline as CSV"
       >
-        <FaDownload size={11} aria-hidden="true" /> Export CSV
+        <FaDownload size={12} aria-hidden="true" /> Export CSV
       </button>
     </div>
   )

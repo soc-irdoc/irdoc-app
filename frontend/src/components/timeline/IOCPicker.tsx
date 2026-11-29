@@ -51,7 +51,7 @@ export function IOCPicker({
               maxWidth: 320,
             }}
           >
-            <span style={{ fontSize: 10, opacity: 0.6, textTransform: 'uppercase' }}>{ioc.ioc_type}</span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ioc.ioc_type}</span>
             <span style={{ fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {ioc.value}
             </span>
