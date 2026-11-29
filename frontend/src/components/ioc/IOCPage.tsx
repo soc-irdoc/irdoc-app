@@ -24,7 +24,7 @@ import {
   type DetectedIOC,
 } from '@/types/ioc'
 import { BrandAbuseIpdb, BrandShodan } from '@/components/icons/brandIcons'
-import { FaArrowsRotate, FaChevronDown, FaChevronUp, FaMagnifyingGlass, FaTrashCan } from 'react-icons/fa6'
+import { FaArrowsRotate, FaChevronDown, FaChevronUp, FaMagnifyingGlass, FaPlus, FaTrashCan } from 'react-icons/fa6'
 import { SiVirustotal } from 'react-icons/si'
 import { Icon } from '@/components/common/Icon'
 
@@ -97,7 +97,7 @@ function EnrichmentPanel({
       </div>
 
       {!hasAny ? (
-        <p style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           No enrichment data yet. Click Re-enrich to run TI plugins.
         </p>
       ) : (
@@ -105,7 +105,7 @@ function EnrichmentPanel({
           {/* VirusTotal */}
           {vt && (
             <div style={{ flex: 1, minWidth: 180 }}>
-              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>
                 <SiVirustotal size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />VirusTotal
               </p>
               {vt.found === false ? (
@@ -129,7 +129,7 @@ function EnrichmentPanel({
                   {Array.isArray(vt.categories) && (vt.categories as string[]).length > 0 && (
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                       {(vt.categories as string[]).slice(0, 4).map((cat) => (
-                        <span key={cat} className="chip chip-red" style={{ fontSize: 10 }}>{cat}</span>
+                        <span key={cat} className="chip chip-red">{cat}</span>
                       ))}
                     </div>
                   )}
@@ -138,7 +138,7 @@ function EnrichmentPanel({
                       href={String(vt.permalink)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ fontSize: 10, color: 'var(--accent)' }}
+                      className="link-btn" style={{ fontSize: 12 }}
                     >
                       View on VirusTotal →
                     </a>
@@ -151,7 +151,7 @@ function EnrichmentPanel({
           {/* AbuseIPDB */}
           {abuse && iocType === 'ip' && (
             <div style={{ flex: 1, minWidth: 160 }}>
-              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>
                 <BrandAbuseIpdb size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />AbuseIPDB
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -189,7 +189,7 @@ function EnrichmentPanel({
           {/* Shodan */}
           {shodan && (
             <div style={{ flex: 1, minWidth: 160 }}>
-              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>
                 <BrandShodan size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />Shodan
               </p>
               {shodan.found === false ? (
@@ -206,7 +206,7 @@ function EnrichmentPanel({
                   {Array.isArray(shodan.vulns) && (shodan.vulns as string[]).length > 0 && (
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                       {(shodan.vulns as string[]).slice(0, 3).map((v) => (
-                        <span key={v} className="chip chip-red" style={{ fontSize: 10 }}>{v}</span>
+                        <span key={v} className="chip chip-red">{v}</span>
                       ))}
                     </div>
                   )}
@@ -250,7 +250,7 @@ function IOCEntryLinks({ incidentId, iocId, linkedEntryIds }: {
 
   return (
     <div style={{ padding: '12px 16px 4px' }}>
-      <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: 6 }}>
+      <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>
         Seen in timeline entries
       </div>
       {entries.length === 0 ? (
@@ -275,7 +275,7 @@ function IOCEntryLinks({ incidentId, iocId, linkedEntryIds }: {
                   type="button"
                   className="link-btn"
                   onClick={() => navigate(`/incidents/${incidentId}/timeline?entry=${entry.id}`)}
-                  style={{ background: 'none', border: 'none', padding: 0, color: linked ? 'var(--accent)' : 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                  style={{ fontSize: 12, whiteSpace: 'nowrap', color: linked ? 'var(--text-primary)' : 'var(--text-secondary)' }}
                 >
                   {type} · {formatDateTime(entry.occurred_at)}
                 </button>
@@ -314,30 +314,21 @@ function IOCRow({
     <>
       <tr
         id={`ioc-${ioc.id}`}
+        className="ioc-row"
         style={{ cursor: 'pointer', scrollMarginTop: 48 }}
         onClick={() => setExpanded((v) => !v)}
-        onMouseEnter={(e) => {
-          e.currentTarget.querySelectorAll('td').forEach(
-            (td) => ((td as HTMLElement).style.background = 'var(--bg-elevated)')
-          )
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.querySelectorAll('td').forEach(
-            (td) => ((td as HTMLElement).style.background = 'transparent')
-          )
-        }}
       >
         {/* Type */}
-        <td style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
+        <td style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
           <span className="chip chip-muted" style={{ fontSize: 11 }}>
             <Icon icon={iocTypeIcon(ioc.ioc_type)} size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />{ioc.ioc_type}
           </span>
         </td>
 
         {/* Value */}
-        <td style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
+        <td style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
           <span
-            style={{ color: 'var(--accent)', cursor: 'copy' }}
+            style={{ color: 'var(--text-primary)', cursor: 'copy' }}
             onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(ioc.value) }}
             title="Click to copy"
           >
@@ -346,7 +337,7 @@ function IOCRow({
           {linkedEntryIds.size > 0 && (
             <span
               className="chip chip-muted"
-              style={{ fontSize: 9, marginLeft: 8 }}
+              style={{ marginLeft: 8 }}
               title="Timeline entries this IOC was seen in (expand the row to change)"
             >
               SEEN IN {linkedEntryIds.size}
@@ -355,13 +346,13 @@ function IOCRow({
         </td>
 
         {/* Confidence + VT badge */}
-        <td style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
+        <td style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <ConfidenceBar value={ioc.confidence} />
             {vt && vt.found !== false && (
               <span
                 className="chip chip-red"
-                style={{ fontSize: 10, padding: '1px 5px' }}
+                style={{ padding: '1px 6px' }}
                 title={`VirusTotal: ${vt.malicious} malicious`}
               >
                 VT:{String(vt.malicious ?? 0)}
@@ -370,7 +361,7 @@ function IOCRow({
             {abuse && Number(abuse.abuse_confidence_score) > 0 && (
               <span
                 className={Number(abuse.abuse_confidence_score) > 70 ? 'chip chip-red' : 'chip chip-yellow'}
-                style={{ fontSize: 10, padding: '1px 5px' }}
+                style={{ padding: '1px 6px' }}
                 title={`AbuseIPDB: ${abuse.abuse_confidence_score}% confidence`}
               >
                 AB:{String(abuse.abuse_confidence_score)}%
@@ -380,7 +371,7 @@ function IOCRow({
         </td>
 
         {/* Status */}
-        <td style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
+        <td style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
           <div className="select-wrap" onClick={(e) => e.stopPropagation()}>
             <select
               className="form-input"
@@ -394,20 +385,20 @@ function IOCRow({
         </td>
 
         {/* TLP */}
-        <td style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
-          <span className={`chip ${TLP_COLORS[ioc.tlp_level]}`} style={{ fontSize: 10 }}>
+        <td style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}>
+          <span className={`chip ${TLP_COLORS[ioc.tlp_level]}`}>
             TLP:{ioc.tlp_level.toUpperCase()}
           </span>
         </td>
 
         {/* Actions */}
         <td
-          style={{ padding: '10px 14px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}
+          style={{ padding: '12px 16px', borderBottom: expanded ? 'none' : '1px solid var(--border-subtle)' }}
           onClick={(e) => e.stopPropagation()}
         >
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             {hasEnrichment && (
-              <span style={{ fontSize: 10, color: 'var(--green)' }} title="Enriched">●</span>
+              <span aria-label="Enriched" title="Enriched" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', marginRight: 4 }} />
             )}
             <button
               className="icon-btn"
@@ -418,12 +409,11 @@ function IOCRow({
               {expanded ? <FaChevronUp size={11} aria-hidden="true" /> : <FaChevronDown size={11} aria-hidden="true" />}
             </button>
             <button
-              className="icon-btn"
               onClick={() => onDelete(ioc.id)}
               aria-label="Delete IOC"
-              style={{ color: 'var(--red)' }}
+              className="icon-btn icon-btn-danger"
             >
-              <FaTrashCan size={16} aria-hidden="true" />
+              <FaTrashCan size={14} aria-hidden="true" />
             </button>
           </div>
         </td>
@@ -580,10 +570,10 @@ export function IOCPage({ incidentId }: IOCPageProps) {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
         {/* Header */}
-        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 20 }}>
-          <FaMagnifyingGlass size={24} aria-hidden="true" /> IOCs{' '}
-          <span style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 500 }}>
-            {iocs.length} indicators
+        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'baseline', gap: 8, color: 'var(--text-primary)', marginBottom: 16 }}>
+          IOCs
+          <span style={{ color: 'var(--text-muted)', fontSize: 13, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>
+            {iocs.length} {iocs.length === 1 ? 'indicator' : 'indicators'}
           </span>
         </h2>
 
@@ -615,7 +605,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
             <input
               type="text"
               className="form-input"
-              placeholder="IOC value - paste multi-line text to auto-detect..."
+              placeholder="IOC value, or paste multi-line text to auto-detect"
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               onPaste={handleValuePaste}
@@ -625,14 +615,8 @@ export function IOCPage({ incidentId }: IOCPageProps) {
           {/* Row 2: confidence + submit */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-              }}>
-                Confidence (0-100)
+              <label className="field-label" style={{ marginBottom: 0 }}>
+                Confidence
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
@@ -644,10 +628,11 @@ export function IOCPage({ incidentId }: IOCPageProps) {
                 />
                 <span style={{
                   fontSize: 13,
-                  fontWeight: 600,
-                  color: newConfidence >= 70 ? 'var(--green)' : newConfidence >= 40 ? 'var(--yellow)' : 'var(--red)',
+                  fontWeight: 500,
+                  color: 'var(--text-primary)',
                   fontFamily: 'var(--font-mono)',
-                  minWidth: 36,
+                  fontVariantNumeric: 'tabular-nums',
+                  minWidth: 40,
                 }}>
                   {newConfidence}%
                 </span>
@@ -655,7 +640,8 @@ export function IOCPage({ incidentId }: IOCPageProps) {
             </div>
             <div style={{ flex: 1 }} />
             <Button type="submit" variant="accent" size="sm" loading={createIOC.isPending}>
-              + Add IOC
+              <FaPlus size={12} aria-hidden="true" />
+              Add IOC
             </Button>
           </div>
         </form>
@@ -670,8 +656,8 @@ export function IOCPage({ incidentId }: IOCPageProps) {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
               <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                 <tr>
-                  {['Type', 'Value', 'Confidence / Intel', 'Status', 'TLP', 'Actions'].map((h) => (
-                    <th key={h} style={{ textAlign: 'left', padding: '10px 14px', color: 'var(--text-muted)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid var(--border)', background: 'var(--bg-elevated)' }}>
+                  {['Type', 'Value', 'Confidence and intel', 'Status', 'TLP', ''].map((h) => (
+                    <th key={h} style={{ textAlign: 'left', padding: '0 16px', height: 40, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
                       {h}
                     </th>
                   ))}
@@ -724,7 +710,7 @@ export function IOCPage({ incidentId }: IOCPageProps) {
                   setSelectedIOCs(next)
                 }}
               />
-              <span className="chip chip-muted" style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon icon={iocTypeIcon(ioc.ioc_type)} size={10} />{ioc.ioc_type}</span>
+              <span className="chip chip-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon icon={iocTypeIcon(ioc.ioc_type)} size={12} />{ioc.ioc_type}</span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {ioc.value}
               </span>

@@ -37,21 +37,21 @@ function AiBanner({ reports }: { reports: Report[] }) {
   const latestReady = aiReports.find((r) => r.status === 'ready')
   const latestFailed = !isGenerating && !latestReady && aiReports.find((r) => r.status === 'failed')
 
-  let bg = 'rgba(99,102,241,0.06)'
-  let border = 'rgba(99,102,241,0.2)'
+  let bg = 'var(--bg-surface)'
+  let border = 'var(--border)'
   let icon: IconType = FaRobot
-  let iconColor = 'rgb(99,102,241)'
+  let iconColor = 'var(--text-muted)'
   let text: React.ReactNode = null
 
   if (isGenerating) {
-    bg = 'rgba(59,130,246,0.06)'
-    border = 'rgba(59,130,246,0.2)'
+    bg = 'color-mix(in srgb, var(--blue) 6%, transparent)'
+    border = 'color-mix(in srgb, var(--blue) 35%, transparent)'
     icon = FaHourglassHalf
-    iconColor = 'rgb(59,130,246)'
+    iconColor = 'var(--blue)'
     text = <span style={{ color: 'var(--text-secondary)' }}>AI is generating a new report version…</span>
   } else if (latestReady) {
-    bg = 'rgba(34,197,94,0.06)'
-    border = 'rgba(34,197,94,0.2)'
+    bg = 'color-mix(in srgb, var(--green) 6%, transparent)'
+    border = 'color-mix(in srgb, var(--green) 35%, transparent)'
     icon = FaCircleCheck
     iconColor = 'var(--green)'
     text = (
@@ -63,8 +63,8 @@ function AiBanner({ reports }: { reports: Report[] }) {
       </span>
     )
   } else if (latestFailed) {
-    bg = 'rgba(239,68,68,0.06)'
-    border = 'rgba(239,68,68,0.2)'
+    bg = 'color-mix(in srgb, var(--red) 6%, transparent)'
+    border = 'color-mix(in srgb, var(--red) 35%, transparent)'
     icon = FaTriangleExclamation
     iconColor = 'var(--red)'
     text = <span style={{ color: 'var(--red)' }}>AI report generation failed. It will retry on the next incident update.</span>
@@ -80,7 +80,7 @@ function AiBanner({ reports }: { reports: Report[] }) {
     <div style={{
       background: bg,
       border: `1px solid ${border}`,
-      borderRadius: 10,
+      borderRadius: 'var(--radius-control)',
       padding: '12px 16px',
       marginBottom: 24,
       display: 'flex',
@@ -90,10 +90,10 @@ function AiBanner({ reports }: { reports: Report[] }) {
     }}>
       <Icon icon={icon} size={16} style={{ flexShrink: 0, color: iconColor }} />
       <div style={{ flex: 1 }}>
-        <strong style={{ color: 'var(--text-primary)', fontSize: 12 }}>AI Report Assistant </strong>
+        <strong style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 500 }}>AI report assistant </strong>
         {text}
       </div>
-      <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0, fontFamily: 'monospace' }}>
+      <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0, fontFamily: 'var(--font-mono)' }}>
         {aiConfig.model_name}
       </span>
     </div>
@@ -115,10 +115,10 @@ function SharePointBanner({ reports, incidentUpdatedAt }: { reports: Report[], i
     incidentUpdatedAt != null &&
     new Date(incidentUpdatedAt) > new Date(lastSynced.generated_at ?? lastSynced.created_at)
 
-  let bg = 'rgba(14,165,233,0.06)'
-  let border = 'rgba(14,165,233,0.2)'
+  let bg = 'var(--bg-surface)'
+  let border = 'var(--border)'
   let icon: IconType = BrandSharePoint
-  let iconColor = 'rgb(14,165,233)'
+  let iconColor = 'var(--text-muted)'
   let text: React.ReactNode
 
   if (!lastSynced) {
@@ -128,8 +128,8 @@ function SharePointBanner({ reports, incidentUpdatedAt }: { reports: Report[], i
       </span>
     )
   } else if (hasPendingChanges) {
-    bg = 'rgba(234,179,8,0.06)'
-    border = 'rgba(234,179,8,0.2)'
+    bg = 'color-mix(in srgb, var(--yellow) 6%, transparent)'
+    border = 'color-mix(in srgb, var(--yellow) 35%, transparent)'
     icon = FaArrowsRotate
     iconColor = 'var(--yellow)'
     text = (
@@ -141,8 +141,8 @@ function SharePointBanner({ reports, incidentUpdatedAt }: { reports: Report[], i
       </span>
     )
   } else {
-    bg = 'rgba(34,197,94,0.06)'
-    border = 'rgba(34,197,94,0.2)'
+    bg = 'color-mix(in srgb, var(--green) 6%, transparent)'
+    border = 'color-mix(in srgb, var(--green) 35%, transparent)'
     icon = FaCircleCheck
     iconColor = 'var(--green)'
     text = (
@@ -159,7 +159,7 @@ function SharePointBanner({ reports, incidentUpdatedAt }: { reports: Report[], i
     <div style={{
       background: bg,
       border: `1px solid ${border}`,
-      borderRadius: 10,
+      borderRadius: 'var(--radius-control)',
       padding: '12px 16px',
       marginBottom: 24,
       display: 'flex',
@@ -169,7 +169,7 @@ function SharePointBanner({ reports, incidentUpdatedAt }: { reports: Report[], i
     }}>
       <Icon icon={icon} size={16} style={{ flexShrink: 0, color: iconColor }} />
       <div style={{ flex: 1 }}>
-        <strong style={{ color: 'var(--text-primary)', fontSize: 12 }}>SharePoint Sync </strong>
+        <strong style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 500 }}>SharePoint sync </strong>
         {text}
       </div>
     </div>
@@ -195,7 +195,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
     r.report_template_id
       ? reportTemplates.find((t) => t.id === r.report_template_id)?.name
         ?? (loadingTemplates ? '…' : 'Deleted template')
-      : 'Base Template'
+      : 'Base template'
 
   // Listen for report:ready and report:sharepoint_synced WebSocket events
   useEffect(() => {
@@ -242,26 +242,23 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
     })
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
       {/* Header */}
       <div style={{ marginBottom: '24px' }}>
         {/* Same header as the other incident tabs (Summary, Timeline, IOCs) - #144 */}
-        <h2 style={{ fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', marginBottom: 4 }}>
-          <FaFileLines size={24} aria-hidden="true" /> Reports
+        <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+          Reports
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
           Generate PDF incident reports using your report templates.
-          Build and manage templates in <strong>Admin → Report Templates</strong>.
+          Build and manage templates in <strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>Report templates</strong> under Management.
         </p>
       </div>
 
       {/* Report Templates */}
-      <section style={{ marginBottom: '36px' }}>
-        <h3 style={{
-          fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)',
-          textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '14px',
-        }}>
-          Generate a Report
+      <section style={{ marginBottom: 32 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+          Generate a report
         </h3>
 
         {loadingTemplates ? (
@@ -272,24 +269,24 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
             <div style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
-              borderRadius: '10px',
-              padding: '18px 16px',
+              borderRadius: 'var(--radius-card)',
+              padding: 16,
               display: 'flex',
               flexDirection: 'column',
               gap: '8px',
             }}>
-              <FaFileLines size={24} aria-hidden="true" />
+              <FaFileLines size={18} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Base Template
+                  Base template
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                   Built-in scaffold
                 </div>
               </div>
               <button
-                className="btn btn-accent btn-sm"
-                style={{ marginTop: '4px' }}
+                className="btn btn-ghost btn-sm"
+                style={{ marginTop: 'auto', justifyContent: 'center' }}
                 disabled={generatingFor === '__base__'}
                 onClick={() => handleGenerate(null)}
               >
@@ -303,9 +300,9 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                 key={t.id}
                 style={{
                   background: 'var(--bg-surface)',
-                  border: `1px solid ${t.is_default ? 'var(--accent)' : 'var(--border)'}`,
-                  borderRadius: '10px',
-                  padding: '18px 16px',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-card)',
+                  padding: 16,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '8px',
@@ -318,7 +315,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                     style={{ height: '32px', width: 'auto', objectFit: 'contain', alignSelf: 'flex-start' }}
                   />
                 ) : (
-                  <FaClipboardList size={24} aria-hidden="true" />
+                  <FaClipboardList size={18} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
                 )}
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -326,18 +323,18 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                       {t.name}
                     </span>
                     {t.is_default && (
-                      <span className="chip chip-green" style={{ fontSize: '10px' }}>DEFAULT</span>
+                      <span className="chip chip-muted">DEFAULT</span>
                     )}
                   </div>
                   {t.description && (
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                       {t.description}
                     </div>
                   )}
                 </div>
                 <button
-                  className="btn btn-accent btn-sm"
-                  style={{ marginTop: '4px' }}
+                  className={`btn btn-sm ${t.is_default ? 'btn-accent' : 'btn-ghost'}`}
+                  style={{ marginTop: 'auto', justifyContent: 'center' }}
                   disabled={generatingFor === t.id}
                   onClick={() => handleGenerate(t.id)}
                 >
@@ -357,11 +354,8 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
 
       {/* Generated Reports */}
       <section>
-        <h3 style={{
-          fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)',
-          textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '14px',
-        }}>
-          Generated Reports
+        <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
+          Generated reports
         </h3>
 
         {loadingReports ? (
@@ -370,15 +364,15 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
           <div style={{
             padding: '32px 20px',
             textAlign: 'center',
-            border: '1px dashed var(--border)',
-            borderRadius: 10,
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-card)',
             color: 'var(--text-muted)',
             fontSize: 13,
           }}>
             No reports generated yet for this incident.
           </div>
         ) : (
-          <div style={{ border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
+          <div className="data-table" style={{ overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}>
@@ -386,13 +380,11 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                     <th
                       key={h}
                       style={{
-                        padding: '10px 14px',
+                        padding: '10px 16px',
                         textAlign: 'left',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: 'var(--text-secondary)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.06em',
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: 'var(--text-muted)',
                       }}
                     >
                       {h}
@@ -407,14 +399,14 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         {reportTemplateName(r)}
                         {r.is_ai_assisted && (
-                          <span className="chip chip-blue" style={{ fontSize: '10px', padding: '1px 6px' }}>AI</span>
+                          <span className="chip chip-blue">AI</span>
                         )}
                       </div>
                     </td>
                     <td style={{ padding: '10px 14px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                       {FORMAT_LABELS[r.format as keyof typeof FORMAT_LABELS] ?? r.format}
                     </td>
-                    <td style={{ padding: '10px 14px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <td style={{ padding: '10px 14px', fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
                       v{r.version_number}
                     </td>
                     <td style={{ padding: '10px 14px' }}>
@@ -435,7 +427,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                             rel="noopener noreferrer"
                             className="btn btn-ghost btn-sm"
                           >
-                            <FaArrowUpRightFromSquare size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />Access Report
+                            <FaArrowUpRightFromSquare size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />Access report
                           </a>
                         )}
                         {r.status === 'ready' && !r.sharepoint_url && (

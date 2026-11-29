@@ -15,7 +15,7 @@ import {
 import { formatDateTime, formatRelative } from '@/lib/utils'
 import apiClient from '@/lib/apiClient'
 import { getSocket } from '@/lib/websocket'
-import { FaChartColumn, FaClipboardList, FaFilePen, FaLightbulb, FaNoteSticky, FaRobot, FaSquareCheck } from 'react-icons/fa6'
+import { FaRobot } from 'react-icons/fa6'
 
 interface SummaryPageProps {
   incidentId: string
@@ -42,17 +42,16 @@ function StatCard({ title, value, color }: { title: string; value: string | numb
         background: 'var(--bg-surface)',
         border: '1px solid var(--border)',
         borderTop: `2px solid ${color ?? 'var(--border)'}`,
-        borderRadius: 12,
-        padding: '10px 16px',
+        borderRadius: 'var(--radius-card)',
+        padding: '12px 16px',
         minWidth: 0,
       }}
     >
       <h3
         style={{
-          fontSize: 11,
+          fontSize: 12,
+          fontWeight: 500,
           color: 'var(--text-muted)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
           marginBottom: 4,
         }}
       >
@@ -61,7 +60,7 @@ function StatCard({ title, value, color }: { title: string; value: string | numb
       <p
         style={{
           fontSize: 18,
-          fontWeight: 600,
+          fontWeight: 500,
           color: color ?? 'var(--text-primary)',
           lineHeight: 1.3,
           whiteSpace: 'nowrap',
@@ -75,6 +74,8 @@ function StatCard({ title, value, color }: { title: string; value: string | numb
     </div>
   )
 }
+
+const MONO_ROWS = new Set(['Reference', 'Created', 'Contained', 'Closed'])
 
 // ── Save state indicator ──────────────────────────────────────
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
@@ -283,23 +284,15 @@ function AISection({ incidentId, label, content, endpoint, wsEvent, disabled = f
         }}
       >
         <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <FaRobot size={20} aria-hidden="true" />
+          <FaRobot size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
           {label}
         </h3>
         <button
           type="button"
           onClick={handleGenerate}
           disabled={generating || disabled}
-          style={{
-            fontSize: 12,
-            padding: '4px 12px',
-            borderRadius: 6,
-            border: '1px solid var(--accent)',
-            background: 'transparent',
-            color: 'var(--accent)',
-            cursor: generating || disabled ? 'not-allowed' : 'pointer',
-            opacity: generating ? 0.6 : 1,
-          }}
+          className="btn btn-ghost btn-sm"
+          style={{ opacity: generating ? 0.6 : 1 }}
         >
           {generating ? 'Queued…' : content ? 'Regenerate' : 'Generate'}
         </button>
@@ -354,14 +347,11 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         style={{
           fontSize: 18,
           fontWeight: 600,
-          marginBottom: 20,
+          marginBottom: 16,
           color: 'var(--text-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
         }}
       >
-        <FaChartColumn size={24} aria-hidden="true" /> Incident Summary
+        Summary
       </h2>
 
       {/* Severity + Status */}
@@ -370,7 +360,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
           gap: 16,
-          marginBottom: 20,
+          marginBottom: 16,
         }}
       >
         <StatCard title="Severity" value={SEVERITY_LABELS[incident.severity]} color={CHIP_COLOR_VARS[SEVERITY_COLORS[incident.severity]]} />
@@ -409,29 +399,28 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
             gap: 8,
           }}
         >
-          <FaClipboardList size={20} aria-hidden="true" /> Incident Details
+          Incident details
         </h3>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <tbody>
             {[
               ['Reference', incident.incident_ref],
               ['Created', formatDateTime(incident.created_at)],
-              ['Last Updated', formatRelative(incident.updated_at)],
+              ['Last updated', formatRelative(incident.updated_at)],
               ...(incident.contained_at ? [['Contained', formatDateTime(incident.contained_at)]] : []),
               ...(incident.closed_at ? [['Closed', formatDateTime(incident.closed_at)]] : []),
               ...(tracked.length > 0
-                ? [['Time Recorded', `${formatMinutes(effortMinutes)} on ${tracked.length} of ${entries.length} timeline entries`]]
+                ? [['Time recorded', `${formatMinutes(effortMinutes)} on ${tracked.length} of ${entries.length} timeline entries`]]
                 : []),
               ...(incident.attack_vector.length > 0
-                ? [['Attack Vector', incident.attack_vector.join(', ')]]
+                ? [['Attack vector', incident.attack_vector.join(', ')]]
                 : []),
             ].map(([label, value]) => (
               <tr key={label}>
                 <td
                   style={{
                     padding: '8px 12px 8px 0',
-                    color: 'var(--text-muted)',
-                    fontWeight: 600,
+                    color: 'var(--text-secondary)',
                     width: 160,
                     verticalAlign: 'top',
                   }}
@@ -442,7 +431,9 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
                   style={{
                     padding: '8px 0',
                     color: 'var(--text-primary)',
-                    fontFamily: 'var(--font-mono)',
+                    // IDs and timestamps in mono; prose values in the interface font
+                    fontFamily: MONO_ROWS.has(label) ? 'var(--font-mono)' : undefined,
+                    fontVariantNumeric: 'tabular-nums',
                   }}
                 >
                   {value}
@@ -455,7 +446,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
 
       {/* Executive Summary */}
       <RichTextSection
-        title={<><FaFilePen size={20} aria-hidden="true" />Executive Summary</>}
+        title="Executive summary"
         fieldKey="executive_summary"
         content={incident.executive_summary ?? ''}
         incidentId={incidentId}
@@ -464,7 +455,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
 
       {/* Notes */}
       <RichTextSection
-        title={<><FaNoteSticky size={20} aria-hidden="true" />Notes</>}
+        title="Notes"
         fieldKey="notes"
         content={incident.notes ?? ''}
         incidentId={incidentId}
@@ -473,7 +464,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
 
       {/* Lessons Learned */}
       <RichTextSection
-        title={<><FaLightbulb size={20} aria-hidden="true" />Lessons Learned</>}
+        title="Lessons learned"
         fieldKey="lessons_learned"
         content={incident.lessons_learned ?? ''}
         incidentId={incidentId}
@@ -482,7 +473,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
 
       {/* Actions To Do */}
       <RichTextSection
-        title={<><FaSquareCheck size={20} aria-hidden="true" />Actions To Do</>}
+        title="Actions to do"
         fieldKey="actions_todo"
         content={incident.actions_todo ?? ''}
         incidentId={incidentId}

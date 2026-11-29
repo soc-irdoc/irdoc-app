@@ -84,7 +84,7 @@ function AssetRow({
         {asset.tags.length > 0 && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {asset.tags.map(tag => (
-              <span key={tag} className="chip chip-muted" style={{ fontSize: 10 }}>{tag}</span>
+              <span key={tag} className="chip chip-muted">{tag}</span>
             ))}
           </div>
         )}
@@ -293,38 +293,28 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
 
   if (isLoading) return <LoadingSpinner />
 
-  const subtabStyle = (t: SubTab): React.CSSProperties => ({
-    padding: '6px 14px',
-    borderRadius: 8,
-    border: 'none',
-    background: subTab === t ? 'var(--accent-dim)' : 'transparent',
-    color: subTab === t ? 'var(--accent)' : 'var(--text-muted)',
-    cursor: 'pointer',
-    fontSize: 13,
-    fontFamily: 'var(--font-sans)',
-    fontWeight: 600,
-  })
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0, height: '100%' }}>
       {/* Sub-tab bar */}
       <div style={{
         display: 'flex',
-        gap: 4,
-        padding: '12px 20px',
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-surface)',
+        alignItems: 'center',
+        gap: 16,
+        padding: '24px 24px 0',
         flexShrink: 0,
       }}>
-        <button style={subtabStyle('list')} onClick={() => setSubTab('list')}>
-          Assets {assets.length > 0 && <span style={{ opacity: 0.6 }}>({assets.length})</span>}
-        </button>
-        <button style={subtabStyle('relationships')} onClick={() => setSubTab('relationships')}>
-          Relationships {assetLinks.length > 0 && <span style={{ opacity: 0.6 }}>({assetLinks.length})</span>}
-        </button>
+        <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>Assets</h2>
+        <div className="segmented" role="group" aria-label="Assets view">
+          <button type="button" aria-pressed={subTab === 'list'} onClick={() => setSubTab('list')}>
+            Assets {assets.length > 0 && <span style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{assets.length}</span>}
+          </button>
+          <button type="button" aria-pressed={subTab === 'relationships'} onClick={() => setSubTab('relationships')}>
+            Relationships {assetLinks.length > 0 && <span style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{assetLinks.length}</span>}
+          </button>
+        </div>
       </div>
 
-      <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '16px 24px 24px' }}>
         {subTab === 'list' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {/* Add asset form */}
@@ -335,7 +325,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
               padding: 16,
             }}>
               <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
-                Add Assets
+                Add assets
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div className="select-wrap" style={{ flex: '0 0 160px' }}>
@@ -426,11 +416,9 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
                         <th key={i} style={{
                           padding: '8px 12px',
                           textAlign: 'left',
-                          fontSize: 11,
-                          fontWeight: 600,
+                          fontSize: 12,
+                          fontWeight: 500,
                           color: 'var(--text-muted)',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
                         }}>{h}</th>
                       ))}
                     </tr>
@@ -461,7 +449,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
               padding: 16,
             }}>
               <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', marginBottom: 12 }}>
-                Link Assets
+                Link assets
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <div className="select-wrap" style={{ flex: '1 1 180px' }}>
@@ -550,11 +538,9 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
                         <th key={i} style={{
                           padding: '8px 12px',
                           textAlign: i === 1 ? 'center' : 'left',
-                          fontSize: 11,
-                          fontWeight: 600,
+                          fontSize: 12,
+                          fontWeight: 500,
                           color: 'var(--text-muted)',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
                         }}>{h}</th>
                       ))}
                     </tr>
@@ -578,7 +564,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
 
       {/* Edit modal */}
       {editingAsset && (
-        <Modal title="Edit Asset" onClose={() => setEditingAsset(null)}>
+        <Modal title="Edit asset" onClose={() => setEditingAsset(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
               <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
@@ -655,7 +641,7 @@ export function AssetsPage({ incidentId }: AssetsPageProps) {
 
       {/* Delete confirm modal */}
       {deletingAsset && (
-        <Modal title="Delete Asset" onClose={() => setDeletingAsset(null)}>
+        <Modal title="Delete asset" onClose={() => setDeletingAsset(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
               Delete <strong style={{ color: 'var(--text-primary)' }}>{deletingAsset.name}</strong>?
