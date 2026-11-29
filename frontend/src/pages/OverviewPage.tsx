@@ -1,96 +1,94 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { useAuthStore } from '@/stores/authStore'
 import { useDashboardStats } from '@/hooks/useDashboardStats'
 import { getTimeRange, TIME_RANGE_LABELS, type TimeRangeOption } from '@/utils/timeRange'
 import { ProgressBar } from '@/components/common/ProgressBar'
 import { EmptyState } from '@/components/common/EmptyState'
 import { AppShell } from '@/components/layout/AppShell'
+import { SEVERITY_COLORS, SEVERITY_LABELS, type Severity } from '@/types/incident'
 import type { DashboardStats } from '@/types/dashboard'
 import { FaChartColumn } from 'react-icons/fa6'
 
-// ── Color maps ────────────────────────────────────────────────────────────────
-const STATUS_COLORS: Record<string, string> = {
-  open: '#58a6ff',
-  monitoring: '#e3b341',
-  contained: '#f85149',
-  closed: '#3fb950',
+// ── Colours ───────────────────────────────────────────────────────────────────
+// Same meaning as the status and severity chips everywhere else in the app,
+// as theme variables so both themes get their own shade.
+const STATUS_ORDER = ['open', 'contained', 'monitoring', 'closed']
+const STATUS_COLOR: Record<string, string> = {
+  open: 'var(--red)',
+  contained: 'var(--yellow)',
+  monitoring: 'var(--blue)',
+  closed: 'var(--green)',
 }
-const SEV_COLORS: Record<string, string> = {
-  critical: '#b62324',
-  high: '#f85149',
-  medium: '#e3b341',
-  low: '#58a6ff',
+const STATUS_NAME: Record<string, string> = {
+  open: 'Open', contained: 'Contained', monitoring: 'Monitoring', closed: 'Closed',
 }
-const SEV_LABELS: Record<string, string> = {
+const SEV_ORDER = ['critical', 'high', 'medium', 'low']
+const SEV_COLOR: Record<string, string> = {
+  critical: 'var(--crimson)',
+  high: 'var(--red)',
+  medium: 'var(--yellow)',
+  low: 'var(--blue)',
+}
+const SEV_NAME: Record<string, string> = {
   critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low',
 }
-const PRIORITY_COLORS: Record<string, string> = {
-  critical: '#f85149', high: '#e3b341', medium: '#58a6ff', low: '#3fb950',
+const PRIORITY_COLOR: Record<string, string> = {
+  critical: 'var(--red)', high: 'var(--yellow)', medium: 'var(--blue)', low: 'var(--green)',
 }
-const VECTOR_COLORS = ['#f85149', '#e3b341', '#bc8cff', '#58a6ff', '#3fb950']
+const NEUTRAL_BAR = 'var(--text-muted)'
 
-const TOOLTIP_STYLE = {
-  background: 'var(--bg-surface)',
-  border: '1px solid var(--border)',
-  borderRadius: 6,
-  fontSize: 13,
-  color: 'var(--text-primary)',
-}
+const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
-function Tile({ children, accent = false, style = {} }: {
+function Tile({ title, meta, children, style = {} }: {
+  title: string
+  meta?: React.ReactNode
   children: React.ReactNode
-  accent?: boolean
   style?: React.CSSProperties
 }) {
   return (
-    <div style={{
+    <section style={{
       background: 'var(--bg-card)',
-      border: `1px solid ${accent ? 'rgba(249,115,22,0.35)' : 'var(--border)'}`,
-      borderLeft: accent ? '2px solid var(--accent)' : undefined,
-      borderRadius: 10,
-      padding: '18px 20px',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-card)',
+      padding: 20,
       display: 'flex',
       flexDirection: 'column',
-      gap: 6,
-      overflow: 'hidden',
+      gap: 12,
+      minWidth: 0,
       ...style,
     }}>
+      <header style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+        <h2 style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>{title}</h2>
+        {meta && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{meta}</span>}
+      </header>
       {children}
-    </div>
+    </section>
   )
 }
 
-function SectionLabel({ children, accent = false }: { children: React.ReactNode; accent?: boolean }) {
-  return (
-    <div style={{
-      fontSize: 13,
-      fontWeight: 600,
-      textTransform: 'uppercase',
-      letterSpacing: '0.08em',
-      color: accent ? 'var(--accent)' : 'var(--text-muted)',
-      marginBottom: 2,
-    }}>
-      {children}
-    </div>
-  )
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{children}</div>
 }
 
 function ItemRow({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
   const base: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    gap: 6,
-    padding: '4px 0',
-    borderBottom: '1px solid var(--border-subtle)',
-    width: '100%',
+    gap: 12,
+    minHeight: 36,
+    padding: '0 8px',
+    margin: '0 -8px',
+    borderRadius: 'var(--radius-sm)',
+    width: 'calc(100% + 16px)',
     textAlign: 'left',
+    background: 'none',
+    border: 'none',
   }
   if (onClick) {
     return (
-      <button onClick={onClick} style={{ ...base, background: 'none', border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
+      <button onClick={onClick} className="overview-row" style={{ ...base, cursor: 'pointer' }}>
         {children}
       </button>
     )
@@ -99,142 +97,113 @@ function ItemRow({ children, onClick }: { children: React.ReactNode; onClick?: (
 }
 
 function SevChip({ severity }: { severity: string }) {
-  const color = SEV_COLORS[severity] ?? '#484f58'
+  const cls = SEVERITY_COLORS[severity as Severity] ?? 'chip-muted'
   return (
-    <span style={{
-      background: `${color}22`,
-      color,
-      borderRadius: 3,
-      padding: '2px 6px',
-      fontSize: 12,
-      fontWeight: 600,
-      flexShrink: 0,
-      textTransform: 'uppercase',
-    }}>
-      {severity}
+    <span className={`chip ${cls}`} style={{ minWidth: 76, justifyContent: 'center', flexShrink: 0 }}>
+      {SEVERITY_LABELS[severity as Severity] ?? severity.toUpperCase()}
     </span>
   )
 }
 
-function IncidentTitle({ title }: { title: string }) {
+function RowTitle({ title }: { title: string }) {
   return (
-    <span style={{ flex: 1, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+    <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
       {title}
     </span>
   )
 }
 
 function Ago({ iso }: { iso: string }) {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  const label = mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`
-  return <span style={{ fontSize: 13, color: 'var(--text-muted)', flexShrink: 0 }}>{label} ago</span>
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  const label = mins < 1 ? 'now'
+    : mins < 60 ? `${mins}m ago`
+    : mins < 1440 ? `${Math.floor(mins / 60)}h ago`
+    : `${Math.floor(mins / 1440)}d ago`
+  return (
+    <time dateTime={iso} title={new Date(iso).toISOString().replace('T', ' ').slice(0, 16) + 'Z'}
+      style={{ ...MONO, fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>
+      {label}
+    </time>
+  )
 }
 
 function StatRow({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-      <span style={{ color: 'var(--text-muted)' }}>{label}</span>
-      <span style={{ fontWeight: 600, color: color ?? 'var(--text-primary)' }}>{value}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, minHeight: 28 }}>
+      <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+      <span style={{ ...MONO, fontWeight: 500, color: color ?? 'var(--text-primary)' }}>{value}</span>
     </div>
   )
 }
 
-function SkeletonTile() {
+/** Name, a thin bar and a count, for ranked lists. The leader gets the accent. */
+function RankRow({ label, count, max, lead, capitalize = false }: {
+  label: string; count: number; max: number; lead: boolean; capitalize?: boolean
+}) {
   return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-      <div style={{
-        height: '100%',
-        background: 'linear-gradient(90deg, var(--bg-card) 25%, var(--bg-elevated) 50%, var(--bg-card) 75%)',
-        backgroundSize: '200% 100%',
-        animation: 'shimmer 1.4s infinite',
-      }} />
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 160px) 1fr 32px', alignItems: 'center', gap: 12, minHeight: 28 }}>
+      <span title={label} style={{
+        fontSize: 13, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        textTransform: capitalize ? 'capitalize' : undefined,
+      }}>
+        {label}
+      </span>
+      <ProgressBar value={Math.round((count / max) * 100)} color={lead ? 'var(--accent)' : NEUTRAL_BAR} />
+      <span style={{ ...MONO, fontSize: 12, color: 'var(--text-secondary)', textAlign: 'right' }}>{count}</span>
     </div>
   )
+}
+
+/** One stacked bar for a share, with a counted legend under it. */
+function Breakdown({ label, counts, order, colors, names }: {
+  label: string
+  counts: Record<string, number>
+  order: string[]
+  colors: Record<string, string>
+  names: Record<string, string>
+}) {
+  const keys = [...order.filter((k) => k in counts), ...Object.keys(counts).filter((k) => !order.includes(k))]
+  const total = keys.reduce((s, k) => s + (counts[k] ?? 0), 0)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</div>
+      <div role="img" aria-label={`${label}: ${keys.map((k) => `${names[k] ?? k} ${counts[k]}`).join(', ')}`}
+        style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--bg-elevated)' }}>
+        {total > 0 && keys.filter((k) => counts[k] > 0).map((k) => (
+          <div key={k} style={{ flex: counts[k], background: colors[k] ?? NEUTRAL_BAR }} />
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 16 }}>
+        {keys.map((k) => (
+          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24, fontSize: 13 }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: colors[k] ?? NEUTRAL_BAR, flexShrink: 0 }} />
+            <span style={{ flex: 1, color: 'var(--text-secondary)' }}>{names[k] ?? k}</span>
+            <span style={{ ...MONO, fontSize: 12, color: 'var(--text-primary)' }}>{counts[k]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SkeletonTile({ height }: { height: number }) {
+  return <div aria-hidden="true" style={{ height, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-card)' }} />
 }
 
 // ── Tiles ─────────────────────────────────────────────────────────────────────
-function StatusDonutTile({ data }: { data: DashboardStats }) {
-  const chartData = Object.entries(data.incidents.by_status)
-    .map(([k, v]) => ({ name: k, value: v, color: STATUS_COLORS[k] ?? '#484f58' }))
-    .filter((d) => d.value > 0)
-  const total = chartData.reduce((s, d) => s + d.value, 0)
-
+function CasesTile({ data, rangeLabel }: { data: DashboardStats; rangeLabel: string }) {
   return (
-    <Tile>
-      <SectionLabel>Status</SectionLabel>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 14 }}>
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <PieChart width={200} height={200}>
-            <Pie data={chartData} cx="50%" cy="50%" innerRadius={72} outerRadius={92} dataKey="value" stroke="none">
-              {chartData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-            </Pie>
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-          </PieChart>
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            textAlign: 'center',
-            pointerEvents: 'none',
-          }}>
-            <div style={{ fontSize: 38, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>{total}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>cases</div>
-          </div>
-        </div>
-        <div style={{ fontSize: 11, lineHeight: 2, alignSelf: 'stretch' }}>
-          {Object.entries(data.incidents.by_status).map(([k, v]) => (
-            <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: STATUS_COLORS[k] ?? 'var(--text-muted)' }}>● {k}</span>
-              <span style={{ color: 'var(--text-secondary)' }}>{v}</span>
-            </div>
-          ))}
-        </div>
+    <Tile title="Cases" meta={rangeLabel}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <span style={{ ...MONO, fontSize: 28, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.1 }}>
+          {data.incidents.total}
+        </span>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          {data.incidents.total === 1 ? 'incident' : 'incidents'}
+        </span>
       </div>
-    </Tile>
-  )
-}
-
-function SeverityDonutTile({ data }: { data: DashboardStats }) {
-  const chartData = Object.entries(data.incidents.by_severity)
-    .map(([k, v]) => ({ name: k, value: v, color: SEV_COLORS[k] ?? '#484f58' }))
-    .filter((d) => d.value > 0)
-
-  return (
-    <Tile>
-      <SectionLabel>Severity</SectionLabel>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 14 }}>
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <PieChart width={190} height={190}>
-            <Pie data={chartData} cx="50%" cy="50%" innerRadius={66} outerRadius={86} dataKey="value" stroke="none">
-              {chartData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-            </Pie>
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-          </PieChart>
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            textAlign: 'center',
-            pointerEvents: 'none',
-          }}>
-            <div style={{ fontSize: 38, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>
-              {data.incidents.total}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>total</div>
-          </div>
-        </div>
-        <div style={{ alignSelf: 'stretch' }}>
-          {Object.entries(data.incidents.by_severity).map(([k, v]) => (
-            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-              <span style={{ color: SEV_COLORS[k] }}>■ {SEV_LABELS[k]}</span>
-              <span style={{ color: 'var(--text-secondary)' }}>{v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <Breakdown label="Status" counts={data.incidents.by_status} order={STATUS_ORDER} colors={STATUS_COLOR} names={STATUS_NAME} />
+      <Breakdown label="Severity" counts={data.incidents.by_severity} order={SEV_ORDER} colors={SEV_COLOR} names={SEV_NAME} />
     </Tile>
   )
 }
@@ -244,17 +213,18 @@ function RecentCasesTile({ data }: { data: DashboardStats }) {
   const incidents = data.incidents.recent
 
   return (
-    <Tile>
-      <SectionLabel>Recent Cases</SectionLabel>
+    <Tile title="Recent cases">
       {incidents.length === 0
-        ? <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No recent cases</div>
-        : incidents.map((inc) => (
-          <ItemRow key={inc.id} onClick={() => navigate(`/incidents/${inc.id}`)}>
-            <SevChip severity={inc.severity} />
-            <IncidentTitle title={inc.title} />
-            <Ago iso={inc.created_at} />
-          </ItemRow>
-        ))
+        ? <Empty>No recent cases</Empty>
+        : <div>
+            {incidents.map((inc) => (
+              <ItemRow key={inc.id} onClick={() => navigate(`/incidents/${inc.id}`)}>
+                <SevChip severity={inc.severity} />
+                <RowTitle title={inc.title} />
+                <Ago iso={inc.created_at} />
+              </ItemRow>
+            ))}
+          </div>
       }
     </Tile>
   )
@@ -265,28 +235,19 @@ function TeamWorkloadTile({ data }: { data: DashboardStats }) {
   const maxCount = Math.max(...workload.map((w) => w.open_count), 1)
 
   return (
-    <Tile>
-      <SectionLabel>Team Workload - Open Cases</SectionLabel>
+    <Tile title="Team workload" meta="Open cases">
       {workload.length === 0
-        ? <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No active assignments</div>
-        : <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-            {workload.map((member) => {
-              const pct = Math.round((member.open_count / maxCount) * 100)
-              const color = pct >= 80 ? '#f85149' : pct >= 50 ? '#e3b341' : '#3fb950'
-              return (
-                <div key={member.user_id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 72, fontSize: 13, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                    {member.full_name.split(' ')[0]}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <ProgressBar value={pct} color={color} />
-                  </div>
-                  <div style={{ width: 18, fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', flexShrink: 0 }}>
-                    {member.open_count}
-                  </div>
-                </div>
-              )
-            })}
+        ? <Empty>No active assignments</Empty>
+        : <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {workload.map((member) => (
+              <RankRow
+                key={member.user_id}
+                label={member.full_name}
+                count={member.open_count}
+                max={maxCount}
+                lead={member.open_count === maxCount}
+              />
+            ))}
           </div>
       }
     </Tile>
@@ -298,23 +259,24 @@ function MyTasksTile({ data }: { data: DashboardStats }) {
   const stats = data.my_stats
 
   return (
-    <Tile accent>
-      <SectionLabel accent>My Tasks</SectionLabel>
+    <Tile title="My tasks">
       {!stats || stats.recent_tasks.length === 0
-        ? <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No pending tasks</div>
+        ? <Empty>No pending tasks</Empty>
         : <>
-            {stats.recent_tasks.map((task) => (
-              <ItemRow key={task.id} onClick={() => navigate(`/incidents/${task.incident_id}/tasks`)}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: PRIORITY_COLORS[task.priority] ?? '#484f58', flexShrink: 0 }} />
-                <IncidentTitle title={task.title} />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>{task.incident_ref}</span>
-              </ItemRow>
-            ))}
-            <div style={{ marginTop: 'auto', paddingTop: 6, display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--accent)', lineHeight: 1 }}>{stats.pending_tasks}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                pending tasks<br />across {stats.assigned_count} case{stats.assigned_count !== 1 ? 's' : ''}
-              </div>
+            <div>
+              {stats.recent_tasks.map((task) => (
+                <ItemRow key={task.id} onClick={() => navigate(`/incidents/${task.incident_id}/tasks`)}>
+                  <span aria-label={`${task.priority} priority`} style={{ width: 8, height: 8, borderRadius: '50%', background: PRIORITY_COLOR[task.priority] ?? NEUTRAL_BAR, flexShrink: 0 }} />
+                  <RowTitle title={task.title} />
+                  <span style={{ ...MONO, fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>{task.incident_ref}</span>
+                </ItemRow>
+              ))}
+            </div>
+            <div style={{ marginTop: 'auto', paddingTop: 8, display: 'flex', gap: 12, alignItems: 'baseline' }}>
+              <span style={{ ...MONO, fontSize: 28, fontWeight: 500, color: 'var(--accent)', lineHeight: 1.1 }}>{stats.pending_tasks}</span>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                pending across {stats.assigned_count} case{stats.assigned_count !== 1 ? 's' : ''}
+              </span>
             </div>
           </>
       }
@@ -325,25 +287,30 @@ function MyTasksTile({ data }: { data: DashboardStats }) {
 function MyCasesTile({ data }: { data: DashboardStats }) {
   const navigate = useNavigate()
   const led = data.led_cases
+  const unassigned = led?.unassigned_count ?? 0
 
   return (
-    <Tile accent>
-      <SectionLabel accent>Cases I Lead</SectionLabel>
-      {led?.recent.map((inc) => (
-        <ItemRow key={inc.id} onClick={() => navigate(`/incidents/${inc.id}`)}>
-          <SevChip severity={inc.severity} />
-          <IncidentTitle title={inc.title} />
-        </ItemRow>
-      ))}
-      <div style={{ marginTop: 'auto', paddingTop: 6, display: 'flex' }}>
+    <Tile title="Cases I lead">
+      {led?.recent.length
+        ? <div>
+            {led.recent.map((inc) => (
+              <ItemRow key={inc.id} onClick={() => navigate(`/incidents/${inc.id}`)}>
+                <SevChip severity={inc.severity} />
+                <RowTitle title={inc.title} />
+              </ItemRow>
+            ))}
+          </div>
+        : <Empty>No cases led in this period</Empty>
+      }
+      <div style={{ marginTop: 'auto', paddingTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
         {[
-          { value: led?.count ?? 0, label: 'led', color: 'var(--purple)' },
-          { value: data.resolved_count, label: 'resolved', color: '#3fb950' },
-          { value: led?.unassigned_count ?? 0, label: led?.unassigned_count ? 'unassigned!' : 'unassigned', color: led?.unassigned_count ? '#f85149' : 'var(--text-muted)' },
+          { value: led?.count ?? 0, label: 'Led', color: 'var(--text-primary)' },
+          { value: data.resolved_count, label: 'Resolved', color: 'var(--text-primary)' },
+          { value: unassigned, label: 'Unassigned', color: unassigned ? 'var(--red)' : 'var(--text-primary)' },
         ].map(({ value, label, color }) => (
-          <div key={label} style={{ flex: 1, textAlign: 'center' }}>
-            <div style={{ fontSize: 18, fontWeight: 600, color, lineHeight: 1 }}>{value}</div>
-            <div style={{ fontSize: 11, color, marginTop: 2 }}>{label}</div>
+          <div key={label}>
+            <div style={{ ...MONO, fontSize: 20, fontWeight: 500, color, lineHeight: 1.2 }}>{value}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</div>
           </div>
         ))}
       </div>
@@ -356,21 +323,12 @@ function AttackVectorsTile({ data }: { data: DashboardStats }) {
   const maxCount = Math.max(...vectors.map((v) => v.count), 1)
 
   return (
-    <Tile accent>
-      <SectionLabel accent>Top Attack Vectors</SectionLabel>
+    <Tile title="Top attack vectors">
       {vectors.length === 0
-        ? <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No data in this period</div>
-        : <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+        ? <Empty>No data in this period</Empty>
+        : <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {vectors.map((v, i) => (
-              <div key={v.vector} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 72, fontSize: 13, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0, textTransform: 'capitalize' }}>
-                  {v.vector}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <ProgressBar value={Math.round((v.count / maxCount) * 100)} color={VECTOR_COLORS[i % VECTOR_COLORS.length]} />
-                </div>
-                <div style={{ width: 18, fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', flexShrink: 0 }}>{v.count}</div>
-              </div>
+              <RankRow key={v.vector} label={v.vector} count={v.count} max={maxCount} lead={i === 0} capitalize />
             ))}
           </div>
       }
@@ -382,26 +340,19 @@ function OrgHealthTile({ data }: { data: DashboardStats }) {
   const health = data.org_health
   if (!health) return null
   const mfaPct = health.active_users > 0 ? Math.round((health.mfa_enabled_count / health.active_users) * 100) : 0
+  const mfaColor = mfaPct < 80 ? 'var(--yellow)' : 'var(--green)'
 
   return (
-    <Tile accent>
-      <SectionLabel accent>Org Health</SectionLabel>
-      <StatRow label="Active users" value={String(health.active_users)} />
-      <StatRow
-        label="MFA enabled"
-        value={`${health.mfa_enabled_count} / ${health.active_users}`}
-        color={mfaPct < 80 ? '#e3b341' : '#3fb950'}
-      />
-      <ProgressBar value={mfaPct} color={mfaPct < 80 ? '#e3b341' : '#3fb950'} />
-      <StatRow
-        label="Pending invites"
-        value={String(health.pending_invites)}
-        color={health.pending_invites > 0 ? '#58a6ff' : undefined}
-      />
-      <StatRow
-        label="Integrations"
-        value={`${health.active_integrations} / ${health.total_integrations}`}
-      />
+    <Tile title="Org health">
+      <div>
+        <StatRow label="Active users" value={String(health.active_users)} />
+        <StatRow label="MFA enabled" value={`${health.mfa_enabled_count} / ${health.active_users}`} color={mfaColor} />
+        <div style={{ margin: '4px 0 8px' }}>
+          <ProgressBar value={mfaPct} color={mfaColor} />
+        </div>
+        <StatRow label="Pending invites" value={String(health.pending_invites)} />
+        <StatRow label="Integrations" value={`${health.active_integrations} / ${health.total_integrations}`} />
+      </div>
     </Tile>
   )
 }
@@ -410,29 +361,22 @@ function UserActivityTile({ data }: { data: DashboardStats }) {
   const audit = data.recent_audit ?? []
 
   return (
-    <Tile accent>
-      <SectionLabel accent>Recent Activity</SectionLabel>
+    <Tile title="Recent activity">
       {audit.length === 0
-        ? <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No recent activity</div>
-        : audit.map((entry, i) => (
-          <ItemRow key={i}>
-            <span style={{
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-muted)',
-              borderRadius: 3,
-              padding: '1px 5px',
-              fontSize: 10,
-              fontWeight: 600,
-              flexShrink: 0,
-            }}>
-              {entry.action.split('.').pop()}
-            </span>
-            <span style={{ flex: 1, fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {entry.user_email}
-            </span>
-            <Ago iso={entry.created_at} />
-          </ItemRow>
-        ))
+        ? <Empty>No recent activity</Empty>
+        : <div>
+            {audit.map((entry, i) => (
+              <ItemRow key={i}>
+                <span style={{ ...MONO, fontSize: 12, color: 'var(--text-muted)', width: 56, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {entry.action.split('.').pop()}
+                </span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {entry.user_email}
+                </span>
+                <Ago iso={entry.created_at} />
+              </ItemRow>
+            ))}
+          </div>
       }
     </Tile>
   )
@@ -445,35 +389,30 @@ export function OverviewPage() {
   const { from_dt, to_dt } = useMemo(() => getTimeRange(range), [range])
   const { data, isLoading, isError } = useDashboardStats(from_dt, to_dt)
   const isAdmin = user?.role === 'admin'
-  const TILE_H = 440
+  const secondRow = isAdmin ? 'repeat(3, minmax(0, 1fr))' : 'minmax(0, 2fr) minmax(0, 1fr)'
 
   return (
     <AppShell>
-      <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1, overflowY: 'auto' }}>
+      <div style={{ padding: '24px 32px 32px', display: 'flex', flexDirection: 'column', gap: 16, flex: 1, overflowY: 'auto' }}>
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-              Overview
-            </div>
-            {user?.full_name && (
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                Welcome back, {user.full_name.split(' ')[0]}
-              </div>
-            )}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+            Overview
+          </h1>
           <select
             value={range}
             onChange={(e) => setRange(e.target.value as TimeRangeOption)}
+            aria-label="Time range"
             style={{
               background: 'var(--bg-elevated)',
               border: '1px solid var(--border)',
-              borderRadius: 6,
-              padding: '5px 10px',
-              fontSize: 12,
+              borderRadius: 'var(--radius-control)',
+              height: 32,
+              padding: '0 12px',
+              fontSize: 13,
+              fontFamily: 'var(--font-sans)',
               color: 'var(--text-secondary)',
               cursor: 'pointer',
-              outline: 'none',
             }}
           >
             {(Object.keys(TIME_RANGE_LABELS) as TimeRangeOption[]).map((opt) => (
@@ -483,18 +422,18 @@ export function OverviewPage() {
         </div>
 
         {isError && (
-          <div style={{ padding: '12px 16px', background: 'var(--red-dim)', border: '1px solid rgba(248,81,73,0.3)', borderRadius: 8, fontSize: 13, color: 'var(--red)' }}>
+          <div role="alert" style={{ padding: '12px 16px', background: 'var(--red-dim)', border: '1px solid var(--red)', borderRadius: 'var(--radius-control)', fontSize: 13, color: 'var(--red)' }}>
             Failed to load dashboard stats. Please refresh.
           </div>
         )}
 
         {isLoading && (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: '120px 160px 1fr', gap: 10, height: TILE_H }}>
-              <SkeletonTile /><SkeletonTile /><SkeletonTile />
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(0, 2fr)', gap: 16 }}>
+              <SkeletonTile height={320} /><SkeletonTile height={320} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: isAdmin ? '1fr 1fr 1fr' : '2fr 1fr', gap: 10, height: TILE_H }}>
-              <SkeletonTile /><SkeletonTile />{isAdmin && <SkeletonTile />}
+            <div style={{ display: 'grid', gridTemplateColumns: secondRow, gap: 16 }}>
+              <SkeletonTile height={240} /><SkeletonTile height={240} />{isAdmin && <SkeletonTile height={240} />}
             </div>
           </>
         )}
@@ -506,38 +445,20 @@ export function OverviewPage() {
                 title="No incidents in this period"
                 description="Try expanding the time range or check back later."
                 action={
-                  <button
-                    onClick={() => setRange('all')}
-                    style={{
-                      padding: '8px 16px',
-                      background: 'var(--accent)',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: 6,
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
+                  <button className="btn btn-accent" onClick={() => setRange('all')}>
                     View all time
                   </button>
                 }
               />
             : <>
-                {/* Row 1: status donut | severity donut | recent cases */}
-                <div style={{ display: 'grid', gridTemplateColumns: '250px 250px 1fr', gap: 10, height: TILE_H }}>
-                  <StatusDonutTile data={data} />
-                  <SeverityDonutTile data={data} />
+                {/* Row 1: case breakdown | recent cases */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(0, 2fr)', gap: 16, alignItems: 'stretch' }}>
+                  <CasesTile data={data} rangeLabel={TIME_RANGE_LABELS[range]} />
                   <RecentCasesTile data={data} />
                 </div>
 
                 {/* Row 2: team workload + role-specific */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: isAdmin ? '1fr 1fr 1fr' : '2fr 1fr',
-                  gap: 10,
-                  height: TILE_H,
-                }}>
+                <div style={{ display: 'grid', gridTemplateColumns: secondRow, gap: 16, alignItems: 'stretch' }}>
                   <TeamWorkloadTile data={data} />
                   {isAdmin ? (
                     <>
@@ -555,13 +476,6 @@ export function OverviewPage() {
               </>
         )}
       </div>
-
-      <style>{`
-        @keyframes shimmer {
-          0%   { background-position: -200% 0; }
-          100% { background-position:  200% 0; }
-        }
-      `}</style>
     </AppShell>
   )
 }
