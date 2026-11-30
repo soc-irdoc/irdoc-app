@@ -11,6 +11,40 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+## [0.2.2-alpha] - 2026-11-30
+
+### Upgrade notes
+
+No manual steps and no database migration.
+
+- **Signed-in users stay signed in.** The token library changed (see *Security*), but existing sessions and refresh cookies remain valid.
+- **New interface font.** IRDoc now uses IBM Plex Sans, self-hosted like the previous font, so air-gapped installs and the Content Security Policy are unaffected. If a browser still shows the old look after the upgrade, a hard refresh loads the new assets.
+
+### Changed
+
+- **A calmer, more consistent interface across every screen.** The look was reworked page by page with the same rules throughout. Features, fields and workflows are unchanged. (#188–#194, #196, #197)
+  - **Type:** IBM Plex Sans for the interface. JetBrains Mono stays for timestamps, incident IDs, hashes and IOCs. Weights 400–600 instead of 700–800, a fixed type scale, and no text below 11px.
+  - **Colour:** orange marks the one main action or the current selection on a screen, instead of filling buttons, labels and outlines everywhere. The glows, gradients and orange background wash are gone. Status and severity use the same colours everywhere, and the Overview now matches the incident chips. CRITICAL is a solid chip so it reads in the dark theme.
+  - **Copy:** sentence case for titles, labels, buttons and dialogs, instead of uppercase labels and Title Case.
+  - **Navigation and incident header:** tighter, aligned navigation rows with a quiet selected state, and neutral avatars instead of coloured ones.
+  - **Overview:** one *Cases* tile with status and severity bars and counts, instead of two donuts. Tiles size to their content. Team workload shows full names.
+  - **Incident list:** one table with row dividers. A button group for the status filter, and softer chips.
+  - **Incident workspace:** a quieter timeline (thin rail, muted timestamps, entries in the interface font) and one header style for every tab. The evidence register and IOC tables look like the other tables.
+  - **Admin:** row-level Deactivate, Revoke and Delete buttons are quiet until hovered, and the confirmation still guards the action. The report templates list uses the full page width.
+- **Keyboard and screen reader improvements.**
+  - A visible focus outline everywhere.
+  - Timeline entry actions also appear when the entry has keyboard focus, and are always visible on touch screens.
+  - Tasks in the incident side panel are real checkboxes, so they can be ticked from the keyboard.
+  - The sign-in, first-run setup and invite fields have proper labels and `autocomplete` hints for password managers.
+  - Error messages are announced to screen readers.
+
+### Fixed
+
+- **A wrong password showed no error.** The sign-in form reloaded and came back empty. It now shows "Invalid email or password" and keeps the email address. (#195)
+- **The investigation graph stayed black in the light theme.** It now follows the app theme, and node colours match the rest of the app. (#193)
+- **The collapsed navigation cut the version badge to "v…".** It shows the version number again. (#189)
+- **The "running" backup badge** took its colour from the orange accent setting. It now uses the theme's blue. (#196)
+
 ### Security
 
 - **python-jose replaced with PyJWT** for all token handling: sign-in, refresh, MFA and Entra SSO ID-token checks. This removes python-jose (CVE-2026-85394, algorithm confusion) and its ecdsa dependency (Minerva timing attack), neither of which has a fix upstream. Neither was exploitable in IRDoc, but both kept the dependency scans red. Existing sessions stay valid after the upgrade; nobody is signed out.
@@ -456,7 +490,8 @@ Read these before upgrading; most installs need no manual step.
 
 ---
 
-[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.1-alpha...main
+[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.2-alpha...main
+[0.2.2-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.1-alpha...v0.2.2-alpha
 [0.2.1-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.0-alpha...v0.2.1-alpha
 [0.2.0-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.1.11-alpha...v0.2.0-alpha
 [0.1.11-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.1.10-alpha...v0.1.11-alpha
