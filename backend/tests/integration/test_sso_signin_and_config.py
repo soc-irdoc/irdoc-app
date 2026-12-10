@@ -153,12 +153,11 @@ async def test_first_sso_signin_of_a_totp_user_asks_for_the_code_once(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("linked_to", [None, f"oidc:{TENANT}:{OID}"])
 async def test_another_entra_identity_with_the_same_email_does_not_get_past_totp(
-    client, db_session, default_org_sso, monkeypatch, linked_to,
+    client, db_session, default_org_sso, monkeypatch,
 ):
     org, _ = default_org_sso
-    user = await _totp_user(db_session, org, external_id=linked_to)
+    user = await _totp_user(db_session, org)
     _sign_in_with(monkeypatch, {
         "email": "linked@corp.test", "name": "Somebody Else", "oid": OTHER_OID, "groups": [GROUP_SENIOR],
     })
@@ -173,7 +172,68 @@ async def test_another_entra_identity_with_the_same_email_does_not_get_past_totp
         assert wrong.status_code == 401
 
     await db_session.refresh(user)
-    assert (user.external_id, user.full_name, user.role) == (linked_to, "Linked", "admin")
+    assert (user.external_id, user.full_name, user.role) == (None, "Linked", "admin")
+
+
+@pytest.mark.asyncio
+async def test_challenge_link_only_works_in_the_browser_that_signed_in(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    """Sending the link to the account's owner must not link the sender's identity."""
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org)
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Somebody Else", "oid": OTHER_OID})
+    token = _challenge(await _callback(client))
+
+    for cookie in (None, "guessed"):
+        client.cookies.clear()
+        if cookie:
+            client.cookies.set(sso_service.LINK_COOKIE_NAME, cookie)
+        resp = await client.post(
+            "/api/v1/auth/mfa/verify", json={"code": pyotp.TOTP(TOTP_SECRET).now()},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 401
+
+    await db_session.refresh(user)
+    assert user.external_id is None
+    assert user.last_otp_counter is None  # the owner's code was not used up
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mfa_enabled", [True, False])
+@pytest.mark.parametrize("claims", [{"oid": OTHER_OID}, {}])
+async def test_linked_account_refuses_any_other_identity_until_an_admin_resets_it(
+    client, db_session, default_org_sso, monkeypatch, mfa_enabled, claims,
+):
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org, external_id=f"oidc:{TENANT}:{OID}", auth_provider="oidc")
+    user.mfa_enabled = mfa_enabled
+    admin = await _totp_user(db_session, org, email="boss@corp.test")
+    admin.mfa_enabled = False
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Somebody Else", **claims})
+
+    resp = await _callback(client)
+    assert resp.headers["location"].endswith("/login?sso_error=identity_mismatch")
+    assert "refresh_token" not in resp.cookies
+    await db_session.refresh(user)
+    assert (user.external_id, user.full_name) == (f"oidc:{TENANT}:{OID}", "Linked")
+
+    login = await client.post(
+        "/api/v1/auth/login", json={"email": "boss@corp.test", "password": "TestPass123!"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+    url = f"/api/v1/users/{user.id}/sso/reset"
+    assert (await client.post(url)).status_code in (401, 403)
+    assert (await client.post(url, headers=headers)).status_code == 200
+    assert (await client.post(url, headers=headers)).status_code == 409
+    await db_session.refresh(user)
+    assert user.external_id is None
+
+    location = (await _callback(client)).headers["location"]
+    assert ("mfa_challenge" in location) is mfa_enabled
+    assert "sso_error" not in location
 
 
 @pytest.mark.asyncio

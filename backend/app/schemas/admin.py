@@ -20,6 +20,7 @@ class UserOut(BaseModel):
     is_active: bool
     mfa_enabled: bool = False
     auth_provider: str = "local"
+    sso_linked: bool = False
     avatar_initials: str | None = None
     created_at: datetime
 

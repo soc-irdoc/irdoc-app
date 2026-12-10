@@ -24,7 +24,9 @@ export function LoginPage() {
       ? 'You were signed out after a period of inactivity. Please log in again.'
       : reason === 'session_expired'
         ? 'Your session expired. Please log in again.'
-        : '',
+        : searchParams.get('sso_error') === 'identity_mismatch'
+          ? 'This IRDoc account is linked to a different Entra ID user. Ask an admin to reset the SSO link.'
+          : '',
   )
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null)
   const [mfaSetupToken, setMfaSetupToken] = useState<string | null>(null)

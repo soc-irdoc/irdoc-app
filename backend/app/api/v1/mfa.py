@@ -7,11 +7,12 @@ POST   /auth/mfa/verify                   - Complete MFA challenge login (mfa_ch
 POST   /auth/mfa/backup-codes/regenerate  - Regenerate backup codes (access token)
 DELETE /auth/mfa/disable                  - Disable MFA (access token)
 """
+import hmac
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -109,9 +110,24 @@ async def _get_user_for_challenge(
 
 async def _get_identity_to_link(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
+    browser: str = Cookie(default="", alias=sso_service.LINK_COOKIE_NAME),
 ) -> str | None:
-    """Dependency: the SSO identity an mfa_challenge token asks to link, if any."""
-    return decode_token(credentials.credentials, expected_type="mfa_challenge").get("link_external_id")
+    """Dependency: the SSO identity an mfa_challenge token asks to link, if any.
+
+    Only for the browser that did the SSO sign-in. Otherwise someone could send
+    the challenge link to the account's owner, who would enter their code and
+    link the sender's identity to their own account.
+    """
+    payload = decode_token(credentials.credentials, expected_type="mfa_challenge")
+    external_id = payload.get("link_external_id")
+    if external_id and not hmac.compare_digest(
+        payload.get("link_browser_hash") or "", sso_service.link_cookie_hash(browser),
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This sign-in was started in another browser. Sign in again.",
+        )
+    return external_id
 
 
 @router.get("/setup")
@@ -211,8 +227,15 @@ async def verify_mfa(
         await db.commit()
 
     if link_external_id:
-        await sso_service.link_identity(db, user, link_external_id)
+        try:
+            await sso_service.link_identity(db, user, link_external_id)
+        except sso_service.IdentityMismatchError:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This account was linked to another SSO identity in the meantime.",
+            )
         await db.commit()
+        response.delete_cookie(sso_service.LINK_COOKIE_NAME)
 
     access_token, session = await session_service.open_session(db, response, user, mfa_verified=True)
 

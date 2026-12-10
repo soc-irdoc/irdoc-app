@@ -83,16 +83,24 @@ def create_refresh_token(
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_mfa_challenge_token(user_id: str, org_id: str, link_external_id: str | None = None) -> str:
+def create_mfa_challenge_token(
+    user_id: str,
+    org_id: str,
+    link_external_id: str | None = None,
+    link_browser_hash: str | None = None,
+) -> str:
     """Short-lived token for users who need to complete TOTP verification.
 
     link_external_id: the SSO identity to link to the account once the code is
     verified (first SSO sign-in of a user who already has TOTP).
+    link_browser_hash: SHA-256 of the cookie only the browser that did that SSO
+    sign-in has. A link sent to someone else is useless to the sender.
     """
     expire = datetime.now(UTC) + timedelta(minutes=5)
     claims = {"sub": str(user_id), "org": str(org_id), "exp": expire, "type": "mfa_challenge"}
     if link_external_id:
         claims["link_external_id"] = link_external_id
+        claims["link_browser_hash"] = link_browser_hash
     return jwt.encode(claims, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 

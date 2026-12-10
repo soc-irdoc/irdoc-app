@@ -38,5 +38,9 @@ class User(Base):
     # Bumped to end every session of this user (#123); see session_service.
     token_version: Mapped[int] = mapped_column(Integer, server_default="0", default=0, nullable=False)
 
+    @property
+    def sso_linked(self) -> bool:
+        return self.auth_provider == "oidc" and self.external_id is not None
+
     # Relationships
     organization: Mapped["Organization"] = relationship("Organization", back_populates="users", lazy="noload")  # noqa: F821

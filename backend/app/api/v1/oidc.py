@@ -249,16 +249,33 @@ async def oidc_callback(
     # the directory can make it match. So an account protected by TOTP is linked
     # to an Entra identity only after its TOTP code was entered once (#204).
     external_id = sso_service.oidc_external_id(cfg.tenant_id, claims)
-    existing, linked = await sso_service.find_oidc_user(db, external_id, email)
+    try:
+        existing, linked = await sso_service.find_oidc_user(db, external_id, email)
+    except sso_service.IdentityMismatchError:
+        logger.warning(
+            "SSO sign-in for %s refused: the IRDoc account is linked to another Entra identity. If the "
+            "Entra account was recreated, use Reset SSO link in Org Settings.", email,
+        )
+        refused = RedirectResponse(
+            url=f"{base}/login?sso_error=identity_mismatch", status_code=status.HTTP_302_FOUND,
+        )
+        refused.delete_cookie(STATE_COOKIE_NAME)
+        return refused
     if existing is not None and existing.mfa_enabled and not linked:
         logger.info("SSO sign-in for %s: asking for the TOTP code before linking the account", email)
+        browser = secrets.token_urlsafe(32)
         challenge = create_mfa_challenge_token(
             str(existing.id), str(existing.org_id), link_external_id=external_id,
+            link_browser_hash=sso_service.link_cookie_hash(browser),
         )
         # In the fragment: never sent to a server, so it is in no access log.
         challenge_response = RedirectResponse(
             url=f"{base}/login#mfa_challenge={challenge}",
             status_code=status.HTTP_302_FOUND,
+        )
+        challenge_response.set_cookie(
+            sso_service.LINK_COOKIE_NAME, browser, httponly=True, samesite="strict",
+            secure=settings.COOKIE_SECURE, max_age=300,
         )
         challenge_response.delete_cookie(STATE_COOKIE_NAME)
         return challenge_response

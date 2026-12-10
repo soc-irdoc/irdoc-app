@@ -1,5 +1,6 @@
 """SSO/OIDC config management - reading and writing org SSO settings."""
 import base64
+import hashlib
 import re
 import uuid as _uuid
 
@@ -244,9 +245,22 @@ def oidc_external_id(tenant_id: str, claims: dict) -> str | None:
     return f"oidc:{_norm(tenant_id)}:{oid}" if oid else None
 
 
+# Set in the browser that did the SSO sign-in while its TOTP check is pending
+LINK_COOKIE_NAME = "sso_link"
+
+
+def link_cookie_hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+class IdentityMismatchError(Exception):
+    """The account with this email is linked to a different SSO identity."""
+
+
 async def find_oidc_user(db: AsyncSession, external_id: str | None, email: str):
     """(user, linked): the account behind an SSO sign-in, and whether it is
-    linked to exactly this identity (True) or only has the same email (False)."""
+    linked to exactly this identity (True) or only has the same email (False).
+    Raises IdentityMismatchError when that account is already linked to another one."""
     from app.models.user import User
     from app.services import auth_service
 
@@ -256,15 +270,21 @@ async def find_oidc_user(db: AsyncSession, external_id: str | None, email: str):
         )).scalar_one_or_none()
         if user is not None:
             return user, True
-    return await auth_service.get_user_by_email(db, email), False
+    user = await auth_service.get_user_by_email(db, email)
+    if user is not None and user.external_id:
+        raise IdentityMismatchError
+    return user, False
 
 
 async def link_identity(db: AsyncSession, user, external_id: str) -> None:
-    """Link an SSO identity to an account whose owner just proved, with their
-    TOTP code, that it is theirs. Their role mapping applies from the next
-    SSO sign-in on."""
+    """Link an SSO identity to an account that has none yet. Accounts with TOTP
+    get here only after their code was entered."""
     from app.services import audit_service
 
+    if user.external_id == external_id:
+        return
+    if user.external_id:
+        raise IdentityMismatchError
     user.external_id = external_id
     user.auth_provider = "oidc"
     await audit_service.log(
@@ -315,7 +335,8 @@ async def provision_oidc_user(
             role=mapped_role or "analyst",
         )
         user.auth_provider = "oidc"
-        user.external_id = external_id
+        if external_id:
+            await link_identity(db, user, external_id)
         return user
 
     if full_name and user.full_name != full_name:
@@ -323,7 +344,8 @@ async def provision_oidc_user(
         initials = "".join(p[0].upper() for p in full_name.split()[:2])
         user.avatar_initials = initials or full_name[:2].upper()
     user.auth_provider = "oidc"
-    user.external_id = external_id or user.external_id
+    if external_id:
+        await link_identity(db, user, external_id)
 
     if not mapped_role or user.role == mapped_role:
         return user
