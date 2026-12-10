@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app.api.v1 import admin as admin_api
 from app.api.v1 import oidc
+from app.core.security import hash_password
 from app.models.audit import AuditLog
 from app.models.organization import Organization
 from app.models.sso_config import SSOConfig
@@ -91,6 +92,32 @@ async def test_new_user_in_mapped_group_signs_in_as_senior_analyst(
     assert resp.status_code == 302
     assert (await _user(db_session, "new.senior@corp.test")).role == "senior_analyst"
     assert f"mapping {GROUP_SENIOR} -> senior_analyst" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_user_who_enrolled_totp_before_sso_gets_a_working_session(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    """The identity provider handles MFA for SSO sign-ins, so the session must
+    survive /auth/refresh. A password sign-in still asks for the TOTP code."""
+    org, _ = default_org_sso
+    db_session.add(User(
+        org_id=org.id, email="linked@corp.test", full_name="Linked", role="analyst",
+        password_hash=hash_password("TestPass123!"), avatar_initials="LI", mfa_enabled=True,
+    ))
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Linked"})
+
+    assert (await _callback(client)).status_code == 302
+    # What the frontend does right after the redirect, and then periodically
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+
+    login = await client.post(
+        "/api/v1/auth/login", json={"email": "linked@corp.test", "password": "TestPass123!"},
+    )
+    assert login.json()["data"]["mfa_challenge_token"]
+    assert not login.json()["data"]["access_token"]
 
 
 @pytest.mark.asyncio

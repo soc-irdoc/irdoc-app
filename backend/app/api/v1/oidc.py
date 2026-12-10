@@ -267,7 +267,9 @@ async def oidc_callback(
         url=f"{base}/",
         status_code=status.HTTP_302_FOUND,
     )
-    await session_service.open_session(db, redirect_response, user)
+    # mfa_verified: the identity provider handles MFA for SSO sign-ins. Without
+    # it /auth/refresh turns away a user who enrolled TOTP before SSO.
+    await session_service.open_session(db, redirect_response, user, mfa_verified=True)
     redirect_response.delete_cookie(STATE_COOKIE_NAME)
     return redirect_response
 
