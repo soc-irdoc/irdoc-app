@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app import source_version
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -134,8 +136,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _prefer_baked_version(self) -> "Settings":
-        if self.APP_VERSION:
-            self.VERSION = self.APP_VERSION
+        # Same order as app.resolve_version()
+        self.VERSION = self.APP_VERSION or source_version() or self.VERSION
         return self
 
     def get_cors_origins(self) -> list[str]:

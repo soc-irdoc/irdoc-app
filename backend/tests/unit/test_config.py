@@ -37,6 +37,37 @@ def test_empty_app_version_falls_back_to_version(monkeypatch):
     assert s.VERSION == "0.1.0-alpha"
 
 
+def test_source_install_reads_the_mounted_version_file(monkeypatch, tmp_path):
+    # docker-compose.yml builds from source, so no version is baked in. It
+    # mounts the repo's VERSION file instead; without it the UI said "vdev" (#199).
+    import app
+
+    version_file = tmp_path / "VERSION"
+    version_file.write_text("0.3.0-alpha\n")
+    monkeypatch.setattr(app, "VERSION_FILE", version_file)
+    monkeypatch.delenv("APP_VERSION", raising=False)
+    monkeypatch.setenv("VERSION", "latest")
+    monkeypatch.setenv("SECRET_KEY", "x" * 32)
+    assert Settings(_env_file=None).VERSION == "0.3.0-alpha"
+    assert app.resolve_version() == "0.3.0-alpha"
+
+    monkeypatch.setenv("APP_VERSION", "0.4.0")
+    assert Settings(_env_file=None).VERSION == "0.4.0"
+    assert app.resolve_version() == "0.4.0"
+
+
+def test_source_compose_mounts_the_version_file():
+    from pathlib import Path
+
+    import yaml
+
+    compose = yaml.safe_load(
+        (Path(__file__).resolve().parents[3] / "docker" / "docker-compose.yml").read_text(encoding="utf-8")
+    )
+    for service in ("backend", "worker", "beat"):
+        assert "../VERSION:/app/VERSION:ro" in compose["services"][service]["volumes"], service
+
+
 def test_app_version_matches_settings():
     assert application.version == settings.VERSION
 
