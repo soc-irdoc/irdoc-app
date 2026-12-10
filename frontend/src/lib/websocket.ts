@@ -16,7 +16,9 @@ export function getSocket(): Socket {
   if (!socket) {
     socket = io('/', {
       path: '/socket.io',
-      auth: () => ({ token: useAuthStore.getState().accessToken }),
+      // A function, so a reconnect uses the current token. Socket.IO waits for the
+      // callback: returning the value instead never connects, without any error.
+      auth: (cb) => cb({ token: useAuthStore.getState().accessToken }),
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
     })
