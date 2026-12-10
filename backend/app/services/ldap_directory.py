@@ -103,8 +103,8 @@ def _unescape_dn_value(value: str) -> str:
     return raw.decode("utf-8", errors="backslashreplace")
 
 
-# One "name=value" and the separator after it
-_RDN = re.compile(r"((?:\\.|[^\\,;+])+)([,;+]|\Z)", re.DOTALL)
+# One "name=value", up to the next separator that isn't escaped
+_RDN = re.compile(r"(?:\\.|[^\\,;+])*", re.DOTALL)
 _ATTRIBUTE_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9-]*|[0-9]+(\.[0-9]+)*")
 
 
@@ -115,13 +115,16 @@ def normalize_dn(dn: str) -> str:
     parts = []
     position, separator = 0, ","
     while separator:
-        match = _RDN.match(dn, position)
-        name, _, value = match[1].partition("=") if match else ("", "", "")
+        rdn = _RDN.match(dn, position)[0]
+        position += len(rdn)
+        separator = dn[position:position + 1]
+        position += 1
+        name, _, value = rdn.partition("=")
         name = name.strip().lower()
         value = " ".join(_unescape_dn_value(value).split()).lower()
-        if not value or not _ATTRIBUTE_TYPE.fullmatch(name):
+        # A backslash here is one at the very end, with nothing to escape
+        if not value or separator == "\\" or not _ATTRIBUTE_TYPE.fullmatch(name):
             raise ValueError(f"Not a distinguished name: {dn}")
-        position, separator = match.end(), match[2]
         parts.append((name, value, separator == "+"))
     # A list's repr keeps the parts apart, whatever characters they contain
     return repr(parts)
@@ -278,6 +281,20 @@ def _text(entry: dict, attribute: str) -> str:
     return _first_value(entry, attribute).decode("utf-8", errors="replace").strip()
 
 
+def _identifier(attribute: str, raw: bytes) -> str:
+    """The ID as text. Two IDs must never become the same text, because the ID
+    decides whose account it is. So nothing is lower-cased, trimmed or replaced."""
+    if attribute.lower() == "objectguid" and len(raw) == 16:
+        return str(uuid.UUID(bytes_le=raw))
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = ""
+    if text.isprintable() and text and not text.startswith("hex:"):
+        return text
+    return f"hex:{raw.hex()}"  # binary, such as objectSid
+
+
 def user_filter_for(settings: DirectorySettings, username: str) -> str:
     return settings.user_filter.replace(USERNAME_PLACEHOLDER, escape_filter_chars(username))
 
@@ -300,18 +317,13 @@ def find_user(connection, settings: DirectorySettings, username: str) -> Directo
     raw_id = _first_value(entry, settings.id_attribute)
     if not raw_id:
         raise DirectoryError("user", f"The directory returned no {settings.id_attribute} for {entry['dn']}.")
-    if settings.id_attribute.lower() == "objectguid" and len(raw_id) == 16:
-        identifier = str(uuid.UUID(bytes_le=raw_id))
-    else:
-        identifier = raw_id.decode("utf-8", errors="backslashreplace").strip().lower()
-
     email = _text(entry, settings.email_attribute)
     if not email and settings.preset == "ad":
         email = _text(entry, "userPrincipalName")
     email = email.lower()
     return DirectoryUser(
         dn=entry["dn"],
-        external_id=f"ldap:{identifier}",
+        external_id=f"ldap:{_identifier(settings.id_attribute, raw_id)}",
         email=email,
         full_name=_text(entry, settings.name_attribute) or email.split("@")[0] or username,
     )

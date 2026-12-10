@@ -99,3 +99,14 @@ def test_unencrypted_needs_a_confirmation():
 def test_settings_do_not_show_the_password_when_logged():
     data = LDAPConfigUpdate(**VALID)
     assert "s3cret" not in repr(ldap_service.directory_settings(data, "s3cret"))
+
+
+def test_different_ids_never_become_the_same():
+    """Lower-casing made RIDs 1089 and 1121 equal: they differ in one byte, "A" and "a"."""
+    domain = bytes.fromhex("010500000000000515000000") + bytes(range(1, 13))
+    raw = [domain + rid.to_bytes(4, "little") for rid in range(1000, 3000)]
+    raw += [b"A", b"a", b"a ", b"hex:61", b"\xff", b"\xfe", b"\x61\x00"]
+    ids = [ldap_directory._identifier("objectSid", r) for r in raw]
+    assert len(set(ids)) == len(ids)
+    entry_uuid = "287c8d32-88f4-1041-8034-d12dad82b19a"
+    assert ldap_directory._identifier("entryUUID", entry_uuid.encode()) == entry_uuid
