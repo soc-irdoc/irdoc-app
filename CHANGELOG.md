@@ -11,6 +11,78 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+Planned as 0.3.0-alpha.
+
+### Upgrade notes
+
+Read these before upgrading.
+
+- **Four database migrations** run automatically:
+  - 034 ties SSO accounts to their Entra identity;
+  - 035 adds LDAP sign-in;
+  - 036 adds the AI provider choice and custom prompts;
+  - 037 adds AI assistant connections (MCP).
+- **The installer wizard is gone.** New installs use `docker/install.sh`. Existing installs upgrade with `docker/upgrade.sh` as before. Snapshots made by the old wizard did not include `docker/storage`, so they lack uploaded files.
+- **`upgrade.sh` now saves a snapshot first** to `docker/snapshots/`, which needs free disk space for a copy of the database and uploaded files. Use `--no-snapshot` to skip it; there is then nothing to roll back to.
+- **AI uses only the provider selected under Integrations → AI.** Before, AI Summary, AI Recommendations, IOC descriptions and reports created by hand used the server's environment settings instead (Anthropic by default). Existing setups keep using Ollama.
+  - `AI_BACKEND` and `AI_MODEL` in `docker/.env` no longer do anything. Choose the provider and model in the admin page instead.
+  - `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` still work: they are used for the selected provider when no key was entered on the page.
+- **Entra ID sign-in, first time after the upgrade:** a user with an existing IRDoc account enters their TOTP code once, or their IRDoc password if they have no TOTP. From then on the account is tied to their Entra identity. Users who only ever signed in with SSO notice nothing.
+- **Deactivating a user now ends their sessions** and AI assistant connections for good. Before, reactivating an account let earlier sessions continue.
+- **Installs built from source** (`docker compose up --build`) show the real version instead of "vdev".
+
+### Added
+
+- **`docker/install.sh`: install with one command.** It needs only bash, openssl and Docker, and asks for everything it needs. (#205, #200)
+  - It sets up HTTPS with a self-signed or your own certificate (PEM or PFX), behind a load balancer, or plain HTTP for testing.
+  - It generates the passwords and keys and creates the admin account before the site is reachable.
+  - The manual `mkdir` and `chown` steps for storage and backups are no longer needed.
+  - `bash install.sh --tls` changes or renews the certificate later. An interrupted install continues when you run it again. `--yes` installs without questions, for scripts.
+- **Undo an upgrade: `bash upgrade.sh --rollback`.** Every upgrade first saves a snapshot of the database, uploaded files, settings, certificates and nginx config, and keeps the newest three. A failed upgrade prints the exact rollback command. (#206)
+- **Sign-in with LDAP and LDAPS**, for Active Directory, OpenLDAP and similar directories. Set it up under Integrations → Identity. (#166)
+  - **Roles:** directory groups map to IRDoc roles, nested groups included, and roles are updated at every sign-in. People in no mapped group can't sign in, unless you choose a default role.
+  - **MFA** works as for local accounts, including "Require MFA".
+  - **Connection test:** required before enabling. It names the problem, such as an untrusted certificate, a wrong service account password or a missing base DN. It can look up a user to show their groups and the role they would get.
+  - **Encryption:** LDAPS by default, StartTLS available. Your own CA certificate can be pasted in. Unencrypted LDAP needs an explicit confirmation.
+  - **Existing accounts:** an LDAP sign-in never takes over an IRDoc account with the same email. An admin switches such an account with **Sign-in** in the Users table.
+- **Choose the AI provider:** Claude, OpenAI, Microsoft Foundry or Ollama, under Integrations → AI. (#207)
+  - API keys are stored encrypted and never shown again.
+  - The connection test lists the available models and checks that the chosen one answers.
+  - The page says which incident data is sent, and where.
+  - Every AI request is in the audit log, with its provider and model.
+  - OpenAI and Foundry are told not to store requests. If a current Claude model declines a security topic, Anthropic can retry it on another Claude model.
+- **Customizable AI prompts** for management, analyst and legal reports and for recommendations, as text or JSON, with a reset to the built-in text. IRDoc always adds its own basic rules, such as using only the incident's evidence. After a prompt change, existing AI reports are rewritten from scratch the next time. (#212)
+- **Use IRDoc from Claude, ChatGPT or Microsoft Copilot** through MCP, with the company's existing subscription. Off by default. (#209)
+  - An admin allows each assistant under Integrations → AI. The page has the address and setup steps for each one.
+  - Each user connects their own assistant and approves it in IRDoc. It gets that user's permissions, for 30 days.
+  - It can find and read incidents, follow your writing instructions, save an AI summary or recommendations, and create an AI-assisted report.
+  - It can't delete or close anything, change what analysts wrote, or open evidence files.
+  - Users disconnect it under Settings, admins under Integrations. Every call is in the audit log.
+  - Apps on the user's own computer, such as Claude Code, work without IRDoc being on the internet. Claude, ChatGPT and Copilot need IRDoc reachable over public HTTPS.
+- **Reset SSO link** in Org Settings, for a user whose Entra ID account was recreated. (#204)
+
+### Changed
+
+- **Org Settings shows your real local admins.** It used to claim that a permanent `local.admin` emergency account always exists, which was never true. It now lists the admins who can sign in when Entra ID or LDAP is down, and warns when there are none.
+- **Generate on the Reports page uses AI** for templates with AI switched on. Before, AI texts only appeared when a report was regenerated after an incident change.
+- **AI errors are shown.** When a text can't be generated (wrong key, unknown model, provider unavailable, answer refused or cut off), the user sees why. Before, nothing happened. (#208)
+
+### Fixed
+
+- **Live updates never reached the browser.** Changes by colleagues, finished reports and AI texts only appeared after a reload. They now appear right away. (#213)
+- **The Overview counted SSO users as missing MFA.** It now counts MFA only for users who sign in with a password, and shows SSO users separately. (#203)
+- **Users who set up TOTP before SSO couldn't sign in with Entra ID.** (#204)
+- **The bundled Ollama couldn't be saved** under its default address `http://ollama:11434`. (#208)
+- **Installs built from source showed "vdev"** as their version. (#199)
+
+### Security
+
+- **Entra ID accounts are tied to the Entra identity**, not only to the email address. Before, anyone who could put a user's email on another Entra account could sign in to that user's IRDoc account. (#204)
+- **Reports, IOC actions and live updates check the organisation** of the incident, like the rest of the API.
+- **Live update connections end** within 30 seconds when the user is deactivated or signs out everywhere.
+- Dependency updates: `react-router-dom`, `ws`, `cross-spawn`, `minimatch` and `filelock`; `anthropic` 2.19 and `openai` 3.66. The unused `python3-saml` and its `xmlsec` are removed. The frontend is built with Node 24. (#202)
+- Base images are refreshed, and CI now rebuilds the OS package layer every week, so security patches no longer wait for a base image update. (#202)
+
 ## [0.2.2-alpha] - 2026-11-30
 
 ### Upgrade notes
