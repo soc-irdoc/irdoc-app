@@ -210,6 +210,8 @@ def generate_report(self, report_id: str, include_ai: bool = False, org_id: str 
                     if check_feature("ai_summaries"):
                         report.ai_raw_content = await _report_narrative(db, report, payload)
                         payload.ai_executive_summary = report.ai_raw_content
+                elif report.ai_raw_content:
+                    payload.ai_executive_summary = report.ai_raw_content  # written by an AI assistant (#209)
 
                 if report.report_template_id:
                     rt_result = await db.execute(

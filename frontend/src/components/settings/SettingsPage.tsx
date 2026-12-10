@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { useChangePassword, useLogoutAll } from '@/hooks/useAuth'
+import { useMyMcpConnections } from '@/hooks/useMcp'
+import { McpConnections } from '@/components/integrations/McpConnections'
 import { APIKeysSection } from './APIKeysSection'
 import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { Button } from '@/components/common/Button'
@@ -11,7 +13,7 @@ import { mfaApi } from '@/lib/apiClient'
 import { MFASetupWizard } from '@/components/auth/MFASetupWizard'
 import { VersionBadge } from '@/components/common/VersionBadge'
 import type { IconType } from 'react-icons'
-import { FaCheck, FaCircleInfo, FaLock, FaMoon, FaPalette, FaSun, FaTriangleExclamation, FaUser } from 'react-icons/fa6'
+import { FaCheck, FaCircleInfo, FaLock, FaMoon, FaPalette, FaPlug, FaSun, FaTriangleExclamation, FaUser } from 'react-icons/fa6'
 
 function SettingsSection({
   icon: SectionIcon,
@@ -88,6 +90,7 @@ export function SettingsPage() {
   const { theme, toggle } = useThemeStore()
   const changePassword = useChangePassword()
   const logoutAll = useLogoutAll()
+  const { data: assistants = [] } = useMyMcpConnections()
 
   const [currentPw, setCurrentPw] = useState('')
   const [newPw, setNewPw] = useState('')
@@ -276,13 +279,22 @@ export function SettingsPage() {
         {/* Sign out everywhere (#123) */}
         <SettingsRow
           title="Sessions"
-          description="Sign out of IRDoc on every browser and device, including this one"
+          description="Sign out of IRDoc on every browser and device, including this one. Also disconnects your AI assistants."
         >
           <Button variant="ghost" size="sm" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
             Sign out everywhere
           </Button>
         </SettingsRow>
       </SettingsSection>
+
+      {/* AI assistants the user approved (#209) */}
+      {assistants.length > 0 && (
+        <SettingsSection icon={FaPlug} title="Connected AI assistants">
+          <div style={{ padding: '8px 20px' }}>
+            <McpConnections connections={assistants} asAdmin={false} />
+          </div>
+        </SettingsSection>
+      )}
 
       {/* Appearance */}
       <SettingsSection icon={FaPalette} title="Appearance">

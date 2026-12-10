@@ -48,6 +48,8 @@ bleach==6.4.0
 # Both bring httpx2, their own HTTP library, next to the httpx used elsewhere.
 anthropic==2.19.0
 openai==3.66.0
+# MCP server for AI assistants (#209)
+mcp==2.3.0
 httpx==0.28.1
 # Version ordering for the GitHub release update check (already pinned in the lock).
 packaging==26.3

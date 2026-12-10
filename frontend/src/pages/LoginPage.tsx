@@ -4,6 +4,7 @@ import { useLogin } from '@/hooks/useAuth'
 import { useAuthStore } from '@/stores/authStore'
 import { Button } from '@/components/common/Button'
 import apiClient from '@/lib/apiClient'
+import { APPROVAL_PATH, getPendingApproval } from '@/lib/pendingApproval'
 import { getLoginErrorMessage } from '@/lib/utils'
 import { MFAVerifyModal } from '@/components/auth/MFAVerifyModal'
 import { MFASetupWizard } from '@/components/auth/MFASetupWizard'
@@ -11,10 +12,14 @@ import { SSOLinkForm } from '@/components/auth/SSOLinkForm'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { FaUserShield } from 'react-icons/fa6'
 
+/** Where to go after signing in: on with approving an AI assistant (#209), or to the incidents. */
+const destination = () => (getPendingApproval() ? APPROVAL_PATH : '/incidents')
+
 export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const login = useLogin()
+  const goOn = () => navigate(destination(), { replace: true })
   const user = useAuthStore((s) => s.user)
 
   const [email, setEmail] = useState('')
@@ -55,7 +60,7 @@ export function LoginPage() {
   }, [])
 
   useEffect(() => {
-    if (user) navigate('/incidents', { replace: true })
+    if (user) navigate(destination(), { replace: true })
   }, [user, navigate])
 
   useEffect(() => {
@@ -80,7 +85,7 @@ export function LoginPage() {
         setMfaSetupToken(result.mfa_setup_token)
         return
       }
-      navigate('/incidents', { replace: true })
+      goOn()
     } catch (err: unknown) {
       setError(getLoginErrorMessage(err))
     }
@@ -91,7 +96,7 @@ export function LoginPage() {
     return (
       <MFASetupWizard
         setupToken={mfaSetupToken}
-        onSuccess={() => navigate('/incidents', { replace: true })}
+        onSuccess={goOn}
       />
     )
   }
@@ -213,7 +218,7 @@ export function LoginPage() {
           ) : ssoLinkToken ? (
             <SSOLinkForm
               linkToken={ssoLinkToken}
-              onSuccess={() => navigate('/incidents', { replace: true })}
+              onSuccess={goOn}
               onCancel={() => setSsoLinkToken(null)}
             />
           ) : (
@@ -299,7 +304,7 @@ export function LoginPage() {
       {mfaChallengeToken && (
         <MFAVerifyModal
           challengeToken={mfaChallengeToken}
-          onSuccess={() => navigate('/incidents', { replace: true })}
+          onSuccess={goOn}
         />
       )}
     </div>
