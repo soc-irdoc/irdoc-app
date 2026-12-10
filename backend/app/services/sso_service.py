@@ -1,6 +1,7 @@
 """SSO/OIDC config management - reading and writing org SSO settings."""
 import base64
 import hashlib
+import hmac
 import re
 import uuid as _uuid
 
@@ -245,12 +246,20 @@ def oidc_external_id(tenant_id: str, claims: dict) -> str | None:
     return f"oidc:{_norm(tenant_id)}:{oid}" if oid else None
 
 
-# Set in the browser that did the SSO sign-in while its TOTP check is pending
+# Set in the browser that did the SSO sign-in while the check that the account
+# is theirs (TOTP code or password) is pending
 LINK_COOKIE_NAME = "sso_link"
 
 
 def link_cookie_hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def is_same_browser(token_payload: dict, cookie: str) -> bool:
+    """Whether `cookie` belongs to the browser that did the SSO sign-in. Otherwise
+    someone could send the link to the account's owner, who would confirm it and
+    link the sender's identity to their own account."""
+    return hmac.compare_digest(token_payload.get("link_browser_hash") or "", link_cookie_hash(cookie))
 
 
 class IdentityMismatchError(Exception):
@@ -278,7 +287,8 @@ async def find_oidc_user(db: AsyncSession, external_id: str | None, email: str):
 
 async def link_identity(db: AsyncSession, user, external_id: str) -> None:
     """Link an SSO identity to an account that has none yet. Accounts with TOTP
-    get here only after their code was entered."""
+    get here only after their code was entered, local ones without it only after
+    their password was."""
     from app.services import audit_service
 
     if user.external_id == external_id:
@@ -310,8 +320,8 @@ async def provision_oidc_user(
 ):
     """Create or update the user behind an SSO sign-in.
 
-    The caller has already sent users with TOTP whose account is not linked to
-    this identity through the TOTP check instead (see oidc_callback).
+    The caller has already sent users who must first prove that the account is
+    theirs to enter their TOTP code or password instead (see oidc_callback).
 
     A matched role mapping is applied on every sign-in, so Entra stays the source
     of truth for mapped users. Without a match, a new user gets "analyst" and an

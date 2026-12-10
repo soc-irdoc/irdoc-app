@@ -7,6 +7,7 @@ import apiClient from '@/lib/apiClient'
 import { getLoginErrorMessage } from '@/lib/utils'
 import { MFAVerifyModal } from '@/components/auth/MFAVerifyModal'
 import { MFASetupWizard } from '@/components/auth/MFASetupWizard'
+import { SSOLinkForm } from '@/components/auth/SSOLinkForm'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { FaUserShield } from 'react-icons/fa6'
 
@@ -30,6 +31,7 @@ export function LoginPage() {
   )
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null)
   const [mfaSetupToken, setMfaSetupToken] = useState<string | null>(null)
+  const [ssoLinkToken, setSsoLinkToken] = useState<string | null>(null)
 
   // Check if first-run setup is needed
   const [needsSetup, setNeedsSetup] = useState(false)
@@ -38,13 +40,17 @@ export function LoginPage() {
   const [setupPw, setSetupPw] = useState('')
   const [setupLoading, setSetupLoading] = useState(false)
 
-  // First SSO sign-in of a user who already has TOTP: the backend sends them
-  // here to enter their code once. Take the token out of the address bar.
+  // First SSO sign-in of a user who already has a local account: the backend
+  // sends them here to enter their TOTP code, or without TOTP their password,
+  // once. Take the token out of the address bar.
   useEffect(() => {
-    const token = new URLSearchParams(window.location.hash.slice(1)).get('mfa_challenge')
-    if (!token) return
+    const params = new URLSearchParams(window.location.hash.slice(1))
+    const challenge = params.get('mfa_challenge')
+    const link = params.get('sso_link')
+    if (!challenge && !link) return
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-    setMfaChallengeToken(token)
+    setMfaChallengeToken(challenge)
+    setSsoLinkToken(link)
   }, [])
 
   useEffect(() => {
@@ -202,6 +208,12 @@ export function LoginPage() {
                 Create account
               </Button>
             </form>
+          ) : ssoLinkToken ? (
+            <SSOLinkForm
+              linkToken={ssoLinkToken}
+              onSuccess={() => navigate('/incidents', { replace: true })}
+              onCancel={() => setSsoLinkToken(null)}
+            />
           ) : (
             /* Login form */
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

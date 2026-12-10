@@ -236,6 +236,102 @@ async def test_linked_account_refuses_any_other_identity_until_an_admin_resets_i
     assert "sso_error" not in location
 
 
+def _link_token(resp) -> str:
+    assert resp.status_code == 302
+    url, _, token = resp.headers["location"].partition("#sso_link=")
+    assert url.endswith("/login") and token, resp.headers["location"]
+    assert "refresh_token" not in resp.cookies
+    return token
+
+
+async def _confirm(client, token, password="TestPass123!"):
+    return await client.post(
+        "/api/v1/auth/oidc/link", json={"password": password}, headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_first_sso_signin_of_a_local_user_asks_for_the_password_once(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org)
+    user.mfa_enabled = False
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Linked", "oid": OID})
+
+    token = _link_token(await _callback(client))
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 401
+    assert (await _confirm(client, token, "wrong")).status_code == 401
+    await db_session.refresh(user)
+    assert (user.external_id, user.auth_provider) == (None, "local")
+
+    resp = await _confirm(client, token)
+    assert resp.status_code == 200
+    assert resp.json()["data"]["access_token"]
+    await db_session.refresh(user)
+    assert (user.external_id, user.auth_provider) == (f"oidc:{TENANT}:{OID}", "oidc")
+
+    client.cookies.clear()
+    assert "#" not in (await _callback(client)).headers["location"]
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_password_confirmation_is_tied_to_the_browser_and_the_account_state(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org)
+    user.mfa_enabled = False
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Somebody Else", "oid": OTHER_OID})
+    token = _link_token(await _callback(client))
+
+    # TOTP was set up in the meantime: the password alone is no longer enough
+    user.mfa_enabled = True
+    await db_session.flush()
+    assert (await _confirm(client, token)).status_code == 401
+    user.mfa_enabled = False
+    user.is_active = False
+    await db_session.flush()
+    assert (await _confirm(client, token)).status_code == 401
+    user.is_active = True
+    await db_session.flush()
+
+    client.cookies.clear()
+    assert (await _confirm(client, token)).status_code == 401
+    await db_session.refresh(user)
+    assert user.external_id is None
+
+
+@pytest.mark.asyncio
+async def test_local_account_is_not_taken_over_without_an_object_id(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org)
+    user.mfa_enabled = False
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Somebody Else"})
+    resp = await _callback(client)
+    assert resp.status_code == 400
+    assert "refresh_token" not in resp.cookies
+
+
+@pytest.mark.asyncio
+async def test_existing_sso_account_links_without_a_password(client, db_session, default_org_sso, monkeypatch):
+    """SSO users from before 0.3.0 have a random password nobody knows."""
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org, auth_provider="oidc")
+    user.mfa_enabled = False
+    await db_session.flush()
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Linked", "oid": OID})
+    assert "#" not in (await _callback(client)).headers["location"]
+    await db_session.refresh(user)
+    assert user.external_id == f"oidc:{TENANT}:{OID}"
+
+
 @pytest.mark.asyncio
 async def test_sso_account_is_found_by_its_identity_after_an_email_change(
     client, db_session, default_org_sso, monkeypatch,

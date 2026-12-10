@@ -7,7 +7,6 @@ POST   /auth/mfa/verify                   - Complete MFA challenge login (mfa_ch
 POST   /auth/mfa/backup-codes/regenerate  - Regenerate backup codes (access token)
 DELETE /auth/mfa/disable                  - Disable MFA (access token)
 """
-import hmac
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
@@ -113,16 +112,10 @@ async def _get_identity_to_link(
     browser: str = Cookie(default="", alias=sso_service.LINK_COOKIE_NAME),
 ) -> str | None:
     """Dependency: the SSO identity an mfa_challenge token asks to link, if any.
-
-    Only for the browser that did the SSO sign-in. Otherwise someone could send
-    the challenge link to the account's owner, who would enter their code and
-    link the sender's identity to their own account.
-    """
+    Only for the browser that did the SSO sign-in."""
     payload = decode_token(credentials.credentials, expected_type="mfa_challenge")
     external_id = payload.get("link_external_id")
-    if external_id and not hmac.compare_digest(
-        payload.get("link_browser_hash") or "", sso_service.link_cookie_hash(browser),
-    ):
+    if external_id and not sso_service.is_same_browser(payload, browser):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="This sign-in was started in another browser. Sign in again.",

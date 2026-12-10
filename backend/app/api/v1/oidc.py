@@ -3,6 +3,7 @@ OAuth2 / OIDC Authorization Code Flow - Entra ID SSO endpoints.
 
 - GET /auth/oidc/login      - Initiate login, returns Azure redirect URL (public)
 - GET /auth/oidc/callback   - Handle authorization code from Azure (public)
+- POST /auth/oidc/link      - Confirm the password of a local account, then link it (sso_link token)
 
 Enterprise feature - check_feature("sso_oidc") before any OIDC operation.
 """
@@ -13,16 +14,25 @@ from urllib.parse import quote
 
 import httpx
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.feature_flags import check_feature
-from app.core.security import create_mfa_challenge_token
+from app.core.limiter import limiter
+from app.core.security import (
+    create_mfa_challenge_token,
+    create_sso_link_token,
+    decode_token,
+    verify_password,
+)
 from app.models.organization import Organization
+from app.models.user import User
+from app.schemas.auth import LoginResponse, SSOLinkRequest, UserOut
 from app.services import session_service, sso_service
 
 logger = logging.getLogger(__name__)
@@ -30,6 +40,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth/oidc", tags=["oidc"])
 
 STATE_COOKIE_NAME = "oidc_state"
+
+_bearer = HTTPBearer(auto_error=True)
 
 
 # OAuth2 error codes that Azure may legitimately return - anything else is mapped
@@ -246,8 +258,9 @@ async def oidc_callback(
         )
 
     # Accounts are matched by email, and whoever can edit a mailbox address in
-    # the directory can make it match. So an account protected by TOTP is linked
-    # to an Entra identity only after its TOTP code was entered once (#204).
+    # the directory can make it match. So a local account is linked to an Entra
+    # identity only after its TOTP code, or without TOTP its password, was
+    # entered once (#204).
     external_id = sso_service.oidc_external_id(cfg.tenant_id, claims)
     try:
         existing, linked = await sso_service.find_oidc_user(db, external_id, email)
@@ -261,17 +274,25 @@ async def oidc_callback(
         )
         refused.delete_cookie(STATE_COOKIE_NAME)
         return refused
-    if existing is not None and existing.mfa_enabled and not linked:
-        logger.info("SSO sign-in for %s: asking for the TOTP code before linking the account", email)
+    if existing is not None and not linked and (existing.mfa_enabled or existing.auth_provider != "oidc"):
         browser = secrets.token_urlsafe(32)
-        challenge = create_mfa_challenge_token(
-            str(existing.id), str(existing.org_id), link_external_id=external_id,
-            link_browser_hash=sso_service.link_cookie_hash(browser),
-        )
+        browser_hash = sso_service.link_cookie_hash(browser)
+        if existing.mfa_enabled:
+            logger.info("SSO sign-in for %s: asking for the TOTP code before linking the account", email)
+            fragment = "mfa_challenge=" + create_mfa_challenge_token(
+                str(existing.id), str(existing.org_id),
+                link_external_id=external_id, link_browser_hash=browser_hash,
+            )
+        elif external_id:
+            logger.info("SSO sign-in for %s: asking for the password before linking the account", email)
+            fragment = "sso_link=" + create_sso_link_token(
+                str(existing.id), str(existing.org_id), external_id, browser_hash,
+            )
+        else:
+            raise HTTPException(status_code=400, detail="The ID token has no object ID (oid) to link the account to")
         # In the fragment: never sent to a server, so it is in no access log.
         challenge_response = RedirectResponse(
-            url=f"{base}/login#mfa_challenge={challenge}",
-            status_code=status.HTTP_302_FOUND,
+            url=f"{base}/login#{fragment}", status_code=status.HTTP_302_FOUND,
         )
         challenge_response.set_cookie(
             sso_service.LINK_COOKIE_NAME, browser, httponly=True, samesite="strict",
@@ -309,6 +330,48 @@ async def oidc_callback(
     await session_service.open_session(db, redirect_response, user, mfa_verified=True)
     redirect_response.delete_cookie(STATE_COOKIE_NAME)
     return redirect_response
+
+
+@router.post("/link")
+@limiter.limit("5/minute")
+async def confirm_link(
+    request: Request,
+    body: SSOLinkRequest,
+    response: Response,
+    credentials: HTTPAuthorizationCredentials = Depends(_bearer),
+    browser: str = Cookie(default="", alias=sso_service.LINK_COOKIE_NAME),
+    db: AsyncSession = Depends(get_db),
+):
+    """First SSO sign-in to a local account: link it once its password is entered."""
+    payload = decode_token(credentials.credentials, expected_type="sso_link")
+    user = await db.get(User, payload["sub"])
+    # mfa_enabled: TOTP was set up since, so the password alone is not enough
+    if (
+        not sso_service.is_same_browser(payload, browser)
+        or user is None or not user.is_active or user.mfa_enabled
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This sign-in is no longer valid. Sign in with SSO again.",
+        )
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong password")
+
+    try:
+        await sso_service.link_identity(db, user, payload["link_external_id"])
+    except sso_service.IdentityMismatchError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This account was linked to another SSO identity in the meantime.",
+        )
+    await db.commit()
+    response.delete_cookie(sso_service.LINK_COOKIE_NAME)
+    access_token, session = await session_service.open_session(db, response, user, mfa_verified=True)
+    return {
+        "data": LoginResponse(access_token=access_token, user=UserOut.model_validate(user)).model_dump(),
+        "meta": {"session": session},
+        "error": None,
+    }
 
 
 async def _add_graph_groups(claims: dict, cfg, access_token: str | None, email: str) -> dict:
