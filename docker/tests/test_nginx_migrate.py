@@ -1,9 +1,10 @@
 """Regression tests for #57: upgrades bring an old host nginx.conf over to the
 security-headers snippet shipped in the frontend image.
 
-Runs the real frontend/nginx/irdoc-nginx-migrate.sh (the script both upgrade
-paths run inside the frontend image) against nginx configs from past releases.
+Runs the real frontend/nginx/irdoc-nginx-migrate.sh (the script
+upgrade.sh runs inside the frontend image) against nginx configs from past releases.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -12,15 +13,15 @@ from pathlib import Path
 
 import pytest
 
-from installer.core import nginx as nginx_core
-from installer.core.ssl import SECURITY_HEADERS_SNIPPET, generate_nginx_conf
-
 REPO_ROOT = Path(__file__).parent.parent.parent
 SCRIPT = REPO_ROOT / "frontend" / "nginx" / "irdoc-nginx-migrate.sh"
 SNIPPET = REPO_ROOT / "frontend" / "nginx" / "irdoc-security-headers.conf"
 SELECT_SCRIPT = REPO_ROOT / "frontend" / "nginx" / "90-irdoc-select-conf.sh"
 FIXTURES = Path(__file__).parent / "fixtures" / "nginx"
 
+SECURITY_HEADERS_SNIPPET = "/etc/nginx/snippets/irdoc-security-headers.conf"
+MIGRATE_UPDATED = 0
+MIGRATE_UNCHANGED = 10
 INCLUDE = f"include {SECURITY_HEADERS_SNIPPET};"
 MOVED_HEADERS = re.compile(
     r"^\s*add_header\s+(Content-Security-Policy|X-Frame-Options|X-Content-Type-Options"
@@ -45,6 +46,10 @@ def _migrate(conf: Path) -> subprocess.CompletedProcess:
     return subprocess.run(["sh", str(SCRIPT), str(conf)], capture_output=True, text=True)
 
 
+def _latest_backup(nginx_dir: Path) -> Path | None:
+    return max(nginx_dir.glob("nginx.conf.bak-*"), default=None)
+
+
 def _server_blocks(conf: str) -> list[str]:
     return re.split(r"^\s*server\s*\{", conf, flags=re.MULTILINE)[1:]
 
@@ -58,7 +63,7 @@ def test_old_config_is_switched_to_the_snippet(tmp_path, fixture):
 
     result = _migrate(conf)
 
-    assert result.returncode == nginx_core.MIGRATE_UPDATED, result.stderr
+    assert result.returncode == MIGRATE_UPDATED, result.stderr
     patched = conf.read_text(encoding="utf-8")
     assert not MOVED_HEADERS.search(patched)
     assert "CSP relaxations" not in patched  # the generated comment goes with them
@@ -71,7 +76,7 @@ def test_old_config_is_switched_to_the_snippet(tmp_path, fixture):
     for keep in ("Strict-Transport-Security", "ssl_certificate", "location /api/", "proxy_pass"):
         assert patched.count(keep) == original.count(keep)
     # The original is backed up, byte for byte.
-    backup = nginx_core.latest_backup(tmp_path)
+    backup = _latest_backup(tmp_path)
     assert backup is not None
     assert backup.read_text(encoding="utf-8") == original
 
@@ -79,24 +84,24 @@ def test_old_config_is_switched_to_the_snippet(tmp_path, fixture):
 @needs_sh
 def test_up_to_date_config_is_left_untouched(tmp_path):
     conf = tmp_path / "nginx.conf"
-    conf.write_text(generate_nginx_conf("import"), encoding="utf-8", newline="\n")
+    shutil.copy(REPO_ROOT / "docker" / "nginx" / "examples" / "https.conf", conf)
     before = conf.read_bytes()
 
     result = _migrate(conf)
 
-    assert result.returncode == nginx_core.MIGRATE_UNCHANGED
+    assert result.returncode == MIGRATE_UNCHANGED
     assert conf.read_bytes() == before
-    assert nginx_core.latest_backup(tmp_path) is None
+    assert _latest_backup(tmp_path) is None
 
 
 @needs_sh
 def test_running_twice_changes_nothing_the_second_time(tmp_path):
     conf = tmp_path / "nginx.conf"
     shutil.copy(FIXTURES / "demo-https-pre-0.1.2.conf", conf)
-    assert _migrate(conf).returncode == nginx_core.MIGRATE_UPDATED
+    assert _migrate(conf).returncode == MIGRATE_UPDATED
     once = conf.read_bytes()
 
-    assert _migrate(conf).returncode == nginx_core.MIGRATE_UNCHANGED
+    assert _migrate(conf).returncode == MIGRATE_UNCHANGED
     assert conf.read_bytes() == once
 
 
@@ -105,7 +110,7 @@ def test_block_without_any_headers_gets_the_include(tmp_path):
     conf = tmp_path / "nginx.conf"
     conf.write_text("server {\n    listen 80;\n    server_name _;\n    root /x;\n}\n", newline="\n")
 
-    assert _migrate(conf).returncode == nginx_core.MIGRATE_UPDATED
+    assert _migrate(conf).returncode == MIGRATE_UPDATED
     assert conf.read_text() == (
         f"server {{\n    listen 80;\n    server_name _;\n    {INCLUDE}\n    root /x;\n}}\n"
     )
@@ -200,38 +205,10 @@ def test_tracked_nginx_conf_is_frozen():
     """docker/nginx/nginx.conf is no longer used, but installs from before
     #114 may have edited it. Changing it upstream would make their `git pull`
     fail again, so it must stay one of the shipped versions."""
-    assert nginx_core.is_shipped_default(REPO_ROOT / "docker" / "nginx" / "nginx.conf")
-
-
-def test_upgrade_sh_knows_the_same_shipped_configs():
+    conf = (REPO_ROOT / "docker" / "nginx" / "nginx.conf").read_bytes().replace(b"\r", b"")
     script = (REPO_ROOT / "docker" / "upgrade.sh").read_text(encoding="utf-8")
-    listed = re.search(r'^SHIPPED_NGINX_SHA256="([^"]*)"', script, re.MULTILINE).group(1)
-    assert set(listed.split()) == nginx_core.SHIPPED_NGINX_CONF_SHA256
-
-
-def test_edited_tracked_conf_is_adopted(tmp_path):
-    (tmp_path / "nginx.conf").write_text("server { listen 443 ssl; }\n")
-
-    assert nginx_core.adopt_edited_conf(tmp_path) is True
-    assert (tmp_path / "local" / "nginx.conf").read_text() == "server { listen 443 ssl; }\n"
-
-
-def test_shipped_tracked_conf_is_not_adopted(tmp_path):
-    # CRLF, as a Windows checkout may have it: still the shipped file.
-    shipped = (REPO_ROOT / "docker" / "nginx" / "nginx.conf").read_bytes().replace(b"\r", b"")
-    (tmp_path / "nginx.conf").write_bytes(shipped.replace(b"\n", b"\r\n"))
-
-    assert nginx_core.adopt_edited_conf(tmp_path) is False
-    assert not (tmp_path / "local" / "nginx.conf").exists()
-
-
-def test_existing_local_conf_is_never_overwritten(tmp_path):
-    (tmp_path / "nginx.conf").write_text("edited")
-    (tmp_path / "local").mkdir()
-    (tmp_path / "local" / "nginx.conf").write_text("mine")
-
-    assert nginx_core.adopt_edited_conf(tmp_path) is False
-    assert (tmp_path / "local" / "nginx.conf").read_text() == "mine"
+    shipped = re.search(r'^SHIPPED_NGINX_SHA256="([^"]*)"', script, re.MULTILINE).group(1).split()
+    assert hashlib.sha256(conf).hexdigest() in shipped
 
 
 def _select(tmp_path, with_local: bool) -> subprocess.CompletedProcess:
@@ -254,30 +231,3 @@ def test_entrypoint_serves_local_config_else_the_default(tmp_path, with_local, s
 
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "target.conf").read_text() == served
-
-
-def test_migrate_args_mount_the_nginx_dir(tmp_path):
-    args = nginx_core.migrate_args(tmp_path)
-    assert args[:3] == ["run", "--rm", "--no-deps"]
-    assert f"{tmp_path}:/irdoc-nginx" in args
-    assert args[args.index("--entrypoint") + 1] == "irdoc-nginx-migrate"
-    assert args[-2:] == ["frontend", "/irdoc-nginx/nginx.conf"]
-
-
-def test_restore_backup_puts_newest_backup_back(tmp_path):
-    conf = tmp_path / "nginx.conf"
-    conf.write_text("patched")
-    (tmp_path / "nginx.conf.bak-20260101-000000").write_text("older")
-    (tmp_path / "nginx.conf.bak-20261011-120000").write_text("original")
-
-    restored = nginx_core.restore_backup(tmp_path)
-
-    assert restored.name == "nginx.conf.bak-20261011-120000"
-    assert conf.read_text() == "original"
-
-
-def test_restore_backup_without_backup_does_nothing(tmp_path):
-    conf = tmp_path / "nginx.conf"
-    conf.write_text("patched")
-    assert nginx_core.restore_backup(tmp_path) is None
-    assert conf.read_text() == "patched"

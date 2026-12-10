@@ -30,6 +30,21 @@ CERT = "-----BEGIN CERTIFICATE-----\nmine\n-----END CERTIFICATE-----\n"
 LOCAL_COMPOSE = "services:\n  backend:\n    mem_limit: 2g\n"
 
 
+# Records every call. Answers what a snapshot asks; FAIL_ON makes one call fail.
+DOCKER_STUB = r"""#!/bin/bash
+echo "$*" >> "@LOG@"
+if [ -n "${FAIL_ON:-}" ] && [[ "$*" == *"${FAIL_ON}"* ]]; then exit 1; fi
+case "$*" in
+  *Config.Env*)        echo "APP_VERSION=0.1.11-alpha" ;;
+  *pg_database_size*)  echo 1000 ;;
+  *"pg_dump "*)        echo "a database dump" ;;
+  *"du -sk"*)          echo "1000 /app/storage" ;;
+  *"tar -C /app -czf"*) echo files | gzip ;;
+esac
+exit 0
+"""
+
+
 def _install(tmp_path: Path, local_compose: bool = True) -> Path:
     root = tmp_path / "install"
     docker = root / "docker"
@@ -51,16 +66,16 @@ def _fake_docker(tmp_path: Path) -> tuple[Path, Path]:
     bin_dir.mkdir()
     log = tmp_path / "docker.log"
     stub = bin_dir / "docker"
-    stub.write_text(f'#!/bin/bash\necho "$*" >> "{log.as_posix()}"\nexit 0\n', newline="\n")
+    stub.write_text(DOCKER_STUB.replace("@LOG@", log.as_posix()), newline="\n")
     stub.chmod(0o755)
     return bin_dir, log
 
 
-def _run(root: Path, bin_dir: Path) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
+def _run(root: Path, bin_dir: Path, *args: str, stdin: str = "", **extra) -> subprocess.CompletedProcess:
+    env = {**os.environ, **extra}
     env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
     return subprocess.run(
-        [BASH, "docker/upgrade.sh", "0.2.0-alpha"], cwd=root, env=env,
+        [BASH, "docker/upgrade.sh", *(args or ("0.2.0-alpha",))], cwd=root, env=env, input=stdin,
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
     )
 
@@ -131,3 +146,97 @@ def test_no_warning_on_a_clean_checkout(tmp_path):
     _git(root, "commit", "-q", "-m", "fixture")
     bin_dir, _ = _fake_docker(tmp_path)
     assert "have local changes" not in _run(root, bin_dir).stderr
+
+
+# ─── Snapshots and rollback (#206); docker/tests/smoke.sh does this for real ──
+
+def _snapshots(root: Path) -> list[Path]:
+    return sorted((root / "docker" / "snapshots").glob("*"))
+
+
+def test_snapshot_is_complete_and_taken_before_anything_changes(tmp_path):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    assert _run(root, bin_dir).returncode == 0
+
+    (snapshot,) = _snapshots(root)
+    assert snapshot.name.endswith("-0.1.11-alpha")
+    assert (snapshot / "files" / ".env").read_text() == ENV  # still the old VERSION
+    assert (snapshot / "files" / "nginx" / "local" / "nginx.conf").read_text() == NGINX
+    assert (snapshot / "files" / "ssl" / "cert.pem").read_text() == CERT
+    assert (snapshot / "files" / "docker-compose.local.yml").read_text() == LOCAL_COMPOSE
+    assert (snapshot / "database.dump").read_text().strip() == "a database dump"
+    assert "storage.tar.gz" in (snapshot / "SHA256SUMS").read_text()
+    calls = log.read_text()
+    assert calls.index("pg_dump") < calls.index(" pull") < calls.index("alembic upgrade head")
+
+
+@pytest.mark.parametrize("fail_on", ["pg_dump ", "pg_restore --list", "du -sk", "pg_database_size"])
+def test_failed_snapshot_stops_the_upgrade_and_leaves_nothing_behind(tmp_path, fail_on):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    result = _run(root, bin_dir, FAIL_ON=fail_on)
+    assert result.returncode != 0
+    assert "alembic" not in log.read_text()
+    assert (root / "docker" / ".env").read_text() == ENV
+    assert _snapshots(root) == []
+
+
+@pytest.mark.parametrize("fail_on", [" pull", "alembic upgrade head"])
+def test_failed_upgrade_prints_the_rollback_command(tmp_path, fail_on):
+    root = _install(tmp_path)
+    bin_dir, _ = _fake_docker(tmp_path)
+    result = _run(root, bin_dir, FAIL_ON=fail_on)
+    assert result.returncode != 0
+    assert f"--rollback {_snapshots(root)[0].name}" in result.stderr
+
+
+def test_no_snapshot_option(tmp_path):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    assert _run(root, bin_dir, "0.2.0-alpha", "--no-snapshot").returncode == 0
+    assert "pg_dump" not in log.read_text()
+    assert not (root / "docker" / "snapshots").exists()
+
+
+def test_external_database_is_not_silently_skipped(tmp_path):
+    root = _install(tmp_path)
+    env = root / "docker" / ".env"
+    env.write_text(ENV + "DATABASE_URL=postgresql+asyncpg://irp:x@db.corp/irp\n", newline="\n")
+    bin_dir, log = _fake_docker(tmp_path)
+    result = _run(root, bin_dir)
+    assert result.returncode != 0
+    assert "--no-snapshot" in result.stderr
+    assert "alembic" not in log.read_text()
+
+
+def test_rollback_needs_confirmation(tmp_path):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    assert _run(root, bin_dir).returncode == 0
+    log.write_text("")
+    result = _run(root, bin_dir, "--rollback", stdin="yes\n")
+    assert "Nothing has been changed" in result.stdout
+    assert log.read_text() == ""
+
+    result = _run(root, bin_dir, "--rollback", stdin="rollback\n")
+    assert result.returncode == 0, result.stderr
+    assert (root / "docker" / ".env").read_text() == ENV
+
+
+def test_rollback_keeps_the_current_database_when_the_restore_fails(tmp_path):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    assert _run(root, bin_dir).returncode == 0
+    log.write_text("")
+    result = _run(root, bin_dir, "--rollback", "--yes", FAIL_ON="pg_restore -U irp")
+    assert result.returncode != 0
+    assert "dropdb -U irp --force irp\n" not in log.read_text()
+    assert "VERSION=0.2.0-alpha" in (root / "docker" / ".env").read_text()
+
+
+def test_rollback_without_snapshots_changes_nothing(tmp_path):
+    root = _install(tmp_path)
+    bin_dir, log = _fake_docker(tmp_path)
+    assert _run(root, bin_dir, "--rollback", "--yes").returncode != 0
+    assert not log.exists()

@@ -1,0 +1,5 @@
+# Installed and built inside the image; a host copy (other OS) would overwrite it.
+node_modules
+dist
+coverage
+.env*

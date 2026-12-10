@@ -1,0 +1,3 @@
+# For docker/tests. Lock with (Python 3.12):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.lock.txt requirements.txt
+pytest==9.1.1

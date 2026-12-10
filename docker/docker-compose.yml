@@ -61,6 +61,7 @@ services:
     volumes:
       - ../storage:/app/storage
       - ./backups:/app/backups
+      - ../VERSION:/app/VERSION:ro  # the version the UI shows (#199)
     depends_on:
       db:
         condition: service_healthy
@@ -103,6 +104,7 @@ services:
     volumes:
       - ../storage:/app/storage
       - ./backups:/app/backups
+      - ../VERSION:/app/VERSION:ro  # the version the UI shows (#199)
     depends_on:
       db:
         condition: service_healthy
@@ -131,6 +133,7 @@ services:
       BACKUP_LEGACY_SECRET_KEYS: ${BACKUP_LEGACY_SECRET_KEYS:-}
     volumes:
       - ./backups:/app/backups
+      - ../VERSION:/app/VERSION:ro
     depends_on:
       db:
         condition: service_healthy

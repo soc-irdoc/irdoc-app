@@ -6,6 +6,8 @@ export interface OrgUser {
   is_active: boolean
   mfa_enabled: boolean
   auth_provider: 'local' | 'oidc'
+  /** Tied to one Entra identity; other identities with the same email are refused. */
+  sso_linked: boolean
   created_at: string
 }
 

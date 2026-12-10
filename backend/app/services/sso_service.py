@@ -1,5 +1,6 @@
 """SSO/OIDC config management - reading and writing org SSO settings."""
 import base64
+import hashlib
 import re
 import uuid as _uuid
 
@@ -237,6 +238,67 @@ def _safe_json(resp) -> dict:
         return {}
 
 
+def oidc_external_id(tenant_id: str, claims: dict) -> str | None:
+    """Entra's unchanging ID for the signed-in user. The email claim is not one:
+    it can be edited in the directory and reassigned to someone else."""
+    oid = _norm(claims.get("oid") or "")
+    return f"oidc:{_norm(tenant_id)}:{oid}" if oid else None
+
+
+# Set in the browser that did the SSO sign-in while its TOTP check is pending
+LINK_COOKIE_NAME = "sso_link"
+
+
+def link_cookie_hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+class IdentityMismatchError(Exception):
+    """The account with this email is linked to a different SSO identity."""
+
+
+async def find_oidc_user(db: AsyncSession, external_id: str | None, email: str):
+    """(user, linked): the account behind an SSO sign-in, and whether it is
+    linked to exactly this identity (True) or only has the same email (False).
+    Raises IdentityMismatchError when that account is already linked to another one."""
+    from app.models.user import User
+    from app.services import auth_service
+
+    if external_id:
+        user = (await db.execute(
+            select(User).where(User.external_id == external_id)
+        )).scalar_one_or_none()
+        if user is not None:
+            return user, True
+    user = await auth_service.get_user_by_email(db, email)
+    if user is not None and user.external_id:
+        raise IdentityMismatchError
+    return user, False
+
+
+async def link_identity(db: AsyncSession, user, external_id: str) -> None:
+    """Link an SSO identity to an account that has none yet. Accounts with TOTP
+    get here only after their code was entered."""
+    from app.services import audit_service
+
+    if user.external_id == external_id:
+        return
+    if user.external_id:
+        raise IdentityMismatchError
+    user.external_id = external_id
+    user.auth_provider = "oidc"
+    await audit_service.log(
+        db,
+        org_id=str(user.org_id),
+        user_id=str(user.id),
+        actor_label=user.email,
+        action="user.sso_linked",
+        entity_type="user",
+        entity_id=str(user.id),
+        entity_label=user.email,
+    )
+
+
 async def provision_oidc_user(
     db: AsyncSession,
     *,
@@ -244,8 +306,12 @@ async def provision_oidc_user(
     email: str,
     full_name: str,
     mapped_role: str | None,
+    external_id: str | None = None,
 ):
     """Create or update the user behind an SSO sign-in.
+
+    The caller has already sent users with TOTP whose account is not linked to
+    this identity through the TOTP check instead (see oidc_callback).
 
     A matched role mapping is applied on every sign-in, so Entra stays the source
     of truth for mapped users. Without a match, a new user gets "analyst" and an
@@ -258,7 +324,7 @@ async def provision_oidc_user(
 
     logger = logging.getLogger(__name__)
 
-    user = await auth_service.get_user_by_email(db, email)
+    user, _ = await find_oidc_user(db, external_id, email)
     if user is None:
         user = await auth_service.register_user(
             db,
@@ -269,6 +335,8 @@ async def provision_oidc_user(
             role=mapped_role or "analyst",
         )
         user.auth_provider = "oidc"
+        if external_id:
+            await link_identity(db, user, external_id)
         return user
 
     if full_name and user.full_name != full_name:
@@ -276,6 +344,8 @@ async def provision_oidc_user(
         initials = "".join(p[0].upper() for p in full_name.split()[:2])
         user.avatar_initials = initials or full_name[:2].upper()
     user.auth_provider = "oidc"
+    if external_id:
+        await link_identity(db, user, external_id)
 
     if not mapped_role or user.role == mapped_role:
         return user

@@ -419,6 +419,43 @@ async def reset_user_mfa(
     return {"data": {"detail": "MFA reset"}, "meta": {}, "error": None}
 
 
+@router.post("/{user_id}/sso/reset")
+async def reset_user_sso_link(
+    user_id: str,
+    request: Request,
+    current_user: User = Depends(require_permission("users.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin-only: forget which SSO identity a user is linked to, e.g. because
+    their Entra account was recreated. Their next SSO sign-in links again."""
+    from uuid import UUID
+    try:
+        uid = UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    target = await db.get(User, uid)
+    if not target or target.org_id != current_user.org_id:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not target.sso_linked:
+        raise HTTPException(status_code=409, detail="This user has no SSO link")
+
+    target.external_id = None
+    session_service.revoke_all_sessions(target)
+    await audit_service.log(
+        db,
+        org_id=str(current_user.org_id),
+        user_id=str(current_user.id),
+        action="user.sso_link_reset",
+        entity_type="user",
+        entity_id=str(target.id),
+        entity_label=target.email,
+        request=request,
+    )
+    await db.commit()
+    return {"data": {"detail": "SSO link reset"}, "meta": {}, "error": None}
+
+
 @router.delete("/invites/{invite_id}", status_code=204)
 async def revoke_invite(
     invite_id: str,

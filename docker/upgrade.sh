@@ -1,11 +1,12 @@
 #!/bin/bash
 # upgrade.sh — Zero-downtime IRDoc upgrade (published images from GHCR)
-# Usage: bash upgrade.sh [version]
-# Example: bash upgrade.sh 0.1.4-alpha
-#          bash upgrade.sh          (upgrades to latest)
+# Usage: bash upgrade.sh [version] [options]     (no version: latest)
+#        bash upgrade.sh --rollback [snapshot]   (undo an upgrade)
+#        bash upgrade.sh --help
+# Example: bash upgrade.sh 0.3.0-alpha
 #
-# Only for installs started with docker-compose.prod.yml (the installer wizard
-# and the production guide both do this). An install started with plain
+# Only for installs started with docker-compose.prod.yml (install.sh and the
+# production guide both do this). An install started with plain
 # `docker compose up` (docker-compose.yml) builds from the source checkout:
 # it serves on port 3000 and keeps files in the repo-root storage/ directory.
 # Upgrading that with this script would silently move it to a different
@@ -24,9 +25,49 @@
 #                                   docker-compose.prod.yml when it exists.
 #   other tracked files             replaced by `git pull`; local edits are
 #                                   reported before anything changes.
-set -e
+#   docker/snapshots/               a snapshot from before the upgrade is added
+#                                   (#206); the newest 3 are kept.
+set -eo pipefail
 
-VERSION=${1:-latest}
+usage() {
+  cat <<'EOF'
+Usage: bash upgrade.sh [version] [options]     upgrade IRDoc (no version: latest)
+       bash upgrade.sh --rollback [snapshot]   go back to a snapshot (default: the newest)
+
+  --no-snapshot   don't save a snapshot first; there is then nothing to roll back to
+  --no-pull       use images already on this server (air-gapped installs)
+  --yes           don't ask before rolling back
+  --help
+
+A snapshot holds the database, uploaded files, docker/.env, certificates and
+nginx config. It contains secrets, and stays on this server in docker/snapshots/.
+It is for undoing an upgrade. It does not replace backups.
+EOF
+}
+
+VERSION=""
+ROLLBACK=false
+SNAPSHOT_NAME=""
+TAKE_SNAPSHOT=true
+PULL=true
+ASSUME_YES=false
+for arg in "$@"; do
+  case "${arg}" in
+    --rollback)    ROLLBACK=true ;;
+    --no-snapshot) TAKE_SNAPSHOT=false ;;
+    --no-pull)     PULL=false ;;
+    --yes|-y)      ASSUME_YES=true ;;
+    --help|-h)     usage; exit 0 ;;
+    -*)            echo "Unknown option: ${arg}" >&2; usage >&2; exit 1 ;;
+    *)
+      if [ "${ROLLBACK}" = true ]; then SNAPSHOT_NAME=$(basename "${arg}"); else VERSION=${arg}; fi ;;
+  esac
+done
+VERSION=${VERSION:-latest}
+if ! [[ "${VERSION}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
+  echo "Not a version: ${VERSION}" >&2
+  exit 1
+fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 COMPOSE_FILE="${SCRIPT_DIR}/docker-compose.prod.yml"
 # Your own compose changes (extra ports, mounts, resource limits) go in this
@@ -40,10 +81,12 @@ fi
 NGINX_DIR="${SCRIPT_DIR}/nginx"
 LOCAL_NGINX_DIR="${NGINX_DIR}/local"
 ENV_FILE="${SCRIPT_DIR}/.env"
+# Not in backups/: the containers mount that folder, and snapshots hold secrets.
+SNAPSHOTS_DIR="${SCRIPT_DIR}/snapshots"
+KEEP_SNAPSHOTS=3
 
 # sha256 (LF line endings) of every docker/nginx/nginx.conf IRDoc shipped. A
-# file matching one of them was never edited on this server. Keep in step with
-# SHIPPED_NGINX_CONF_SHA256 in installer/core/nginx.py.
+# file matching one of them was never edited on this server.
 SHIPPED_NGINX_SHA256="f35bd18cfb20b0bb701f8d822d80dbdfa3b9869dc9a0623c5b296b3b5c3b7d78 3302bf4ddf1e61feccdac26b8a0c8622e9e0d9a11b8481fcbb2d1dceb151105f 832a486050493f5c927c68bdcf2dbc9cff4168e69bf9ee34558da1a03ce1df63"
 
 sha256_of() {
@@ -74,6 +117,242 @@ adopt_edited_nginx_conf() {
   fi
   return 0
 }
+
+# ── Snapshots (#206) ─────────────────────────────────────────────────────────
+fail() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+
+env_value() { # the last KEY= line in docker/.env
+  sed -n "s/^$1=//p" "${ENV_FILE}" 2>/dev/null | tail -n 1 | tr -d '\r'
+}
+
+set_version() { # VERSION in docker/.env
+  if grep -q '^VERSION=' "${ENV_FILE}"; then
+    sed -i.bak "s/^VERSION=.*/VERSION=$1/" "${ENV_FILE}" && rm -f "${ENV_FILE}.bak"
+  else
+    printf '\nVERSION=%s\n' "$1" >> "${ENV_FILE}"
+  fi
+}
+
+checksums() { # of every file in the current directory except the list itself
+  find . -type f ! -name SHA256SUMS | LC_ALL=C sort | while IFS= read -r file; do
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "${file}"; else shasum -a 256 "${file}"; fi
+  done
+}
+
+# The release baked into the running image; the image tag may just be "latest".
+installed_version() {
+  local version
+  version=$(docker inspect irdoc-backend --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
+    | sed -n 's/^APP_VERSION=//p' | tr -d '\r') || true
+  version=${version:-$(env_value VERSION)}
+  case "${version}" in ''|latest|dev) return 1 ;; esac
+  printf '%s' "${version}"
+}
+
+wait_for_db() {
+  local _
+  for _ in $(seq 1 30); do
+    if "${COMPOSE[@]}" exec -T db pg_isready -q -U irp -d postgres >/dev/null 2>&1; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+
+# Runs as root in a one-off container: uploaded files belong to the app's user,
+# and the person running this script may not be allowed to read them.
+storage_container() {
+  "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh backend -c "$1"
+}
+
+complete_snapshots() { # names, oldest first; unfinished ones have no SHA256SUMS
+  local dir
+  for dir in "${SNAPSHOTS_DIR}"/[0-9]*-[0-9]*-*/; do
+    if [ -f "${dir}SHA256SUMS" ]; then basename "${dir}"; fi
+  done
+}
+
+take_snapshot() {
+  local version partial rc need_kb storage_kb free_kb name all old
+  case "$(env_value DATABASE_URL)" in
+    ''|*@irdoc-db/*|*@irdoc-db:*) ;;
+    *) fail "DATABASE_URL in docker/.env points to another database server, which this script
+can't snapshot. Back up that database yourself, then run upgrade.sh again with --no-snapshot.
+Nothing has been changed." ;;
+  esac
+  version=$(installed_version) || fail "Can't tell which IRDoc version is running, so there would be nothing to
+roll back to. Set VERSION in docker/.env to the installed version, or use --no-snapshot.
+Nothing has been changed."
+
+  "${COMPOSE[@]}" up -d db >/dev/null
+  wait_for_db || fail "The database is not running, so there is nothing to snapshot. Nothing has been changed."
+
+  need_kb=$("${COMPOSE[@]}" exec -T db psql -U irp -d irp -Atc \
+    'SELECT pg_database_size(current_database()) / 1024' | tr -d '\r') || need_kb=""
+  case "$(env_value STORAGE_BACKEND)" in
+    s3|azure_blob|gcs) storage_kb=0 ;;  # the files are with the cloud provider
+    *) storage_kb=$(storage_container 'du -sk /app/storage' | awk '{ print $1 }') || storage_kb="" ;;
+  esac
+  # Checked before the sum: bash only prints an arithmetic error and carries on.
+  if ! [[ "${need_kb}" =~ ^[0-9]+$ && "${storage_kb}" =~ ^[0-9]+$ ]]; then
+    fail "Could not read the database or the uploaded files, so no snapshot was saved.
+Check that IRDoc is running: docker compose -f docker-compose.prod.yml ps
+Nothing has been changed."
+  fi
+  need_kb=$((need_kb + storage_kb))
+  free_kb=$(df -Pk "${SCRIPT_DIR}" | awk 'NR == 2 { print $4 }')
+  if [ "${free_kb}" -lt $((need_kb + 1048576)) ]; then
+    fail "Not enough disk space for a snapshot: it needs up to $((need_kb / 1024)) MB plus 1 GB to spare,
+and $((free_kb / 1024)) MB are free. Free some space, or use --no-snapshot. Nothing has been changed."
+  fi
+
+  name="$(date +%Y%m%d-%H%M%S)-${version}"
+  partial="${SNAPSHOTS_DIR}/${name}"
+  (umask 077; mkdir -p "${partial}/files")
+  chmod 700 "${SNAPSHOTS_DIR}" "${partial}"
+  # shellcheck disable=SC2064  # expand now: this folder, whatever happens later
+  trap "rm -rf '${partial}'; echo 'The snapshot failed. Nothing has been changed.' >&2" EXIT
+  (
+    umask 077
+    printf '%s\n' "${version}" > "${partial}/version"
+    "${COMPOSE[@]}" exec -T db pg_dump -U irp -d irp -Fc > "${partial}/database.dump"
+    "${COMPOSE[@]}" exec -T db pg_restore --list < "${partial}/database.dump" > /dev/null
+    case "$(env_value STORAGE_BACKEND)" in
+      s3|azure_blob|gcs) ;;  # the files are with the cloud provider
+      *)
+        rc=0
+        # 1 = a file changed while reading it; IRDoc keeps running meanwhile
+        storage_container 'tar -C /app -czf - storage' > "${partial}/storage.tar.gz" || rc=$?
+        if [ "${rc}" -gt 1 ]; then exit 1; fi
+        gzip -t "${partial}/storage.tar.gz" ;;
+    esac
+    cd "${SCRIPT_DIR}"
+    for file in .env docker-compose.local.yml nginx/local/nginx.conf ssl/*; do
+      if [ -f "${file}" ]; then
+        mkdir -p "${partial}/files/$(dirname "${file}")"
+        cp -p "${file}" "${partial}/files/${file}"
+      fi
+    done
+    cd "${partial}"
+    sums=$(checksums)
+    printf '%s\n' "${sums}" > SHA256SUMS
+  )
+  trap - EXIT
+  SNAPSHOT_NAME=${name}
+  echo "Saved docker/snapshots/${name} ($(du -sh "${partial}" | awk '{ print $1 }'))."
+
+  # shellcheck disable=SC2207  # the names contain no spaces
+  all=($(complete_snapshots))
+  for old in "${all[@]:0:$((${#all[@]} > KEEP_SNAPSHOTS ? ${#all[@]} - KEEP_SNAPSHOTS : 0))}"; do
+    rm -rf "${SNAPSHOTS_DIR:?}/${old:?}"
+    echo "Removed the old snapshot ${old}."
+  done
+}
+
+wait_for_health() {
+  local _
+  for _ in $(seq 1 60); do
+    if "${COMPOSE[@]}" exec -T backend curl -sf http://localhost:8000/api/health >/dev/null 2>&1; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+
+rollback() {
+  local dir version answer=""
+  echo "=== IRDoc Rollback ==="
+  SNAPSHOT_NAME=${SNAPSHOT_NAME:-$(complete_snapshots | tail -n 1)}
+  dir="${SNAPSHOTS_DIR}/${SNAPSHOT_NAME}"
+  if [ -z "${SNAPSHOT_NAME}" ] || [ ! -f "${dir}/SHA256SUMS" ]; then
+    echo "Snapshots on this server:" >&2
+    complete_snapshots | sed 's/^/  /' >&2
+    fail "There is no complete snapshot ${SNAPSHOT_NAME:-to go back to}. Nothing has been changed."
+  fi
+  if [ "$(cd "${dir}" && checksums)" != "$(cat "${dir}/SHA256SUMS")" ]; then
+    fail "The snapshot ${SNAPSHOT_NAME} is damaged: its files don't match their checksums. Nothing has been changed."
+  fi
+  version=$(cat "${dir}/version")
+  cat <<EOF
+
+This puts back IRDoc ${version} as it was when the snapshot was taken:
+  ${SNAPSHOT_NAME}
+
+Everything entered or uploaded in IRDoc since then will be LOST.
+
+EOF
+  if [ "${ASSUME_YES}" = false ]; then
+    printf 'Type "rollback" to continue: '
+    IFS= read -r answer || true
+    if [ "${answer}" != rollback ]; then
+      echo "Nothing has been changed."
+      exit 0
+    fi
+  fi
+
+  # From here on compose uses the old images, also while docker/.env still has
+  # the new version: those images may be what could not be downloaded.
+  export VERSION=${version}
+
+  echo "[1/4] Stopping IRDoc..."
+  "${COMPOSE[@]}" stop frontend backend worker beat
+  "${COMPOSE[@]}" up -d db
+  wait_for_db || fail "The database does not start. See: docker compose -f docker-compose.prod.yml logs db"
+
+  # Into a new database first, so a failed restore leaves the current one alone.
+  echo "[2/4] Restoring the database..."
+  "${COMPOSE[@]}" exec -T db dropdb -U irp --if-exists --force irp_rollback
+  "${COMPOSE[@]}" exec -T db createdb -U irp irp_rollback
+  "${COMPOSE[@]}" exec -T db pg_restore -U irp -d irp_rollback --no-owner --exit-on-error < "${dir}/database.dump" \
+    || fail "The database could not be restored. The current one is unchanged; start IRDoc again with:
+  docker compose -f docker-compose.prod.yml up -d"
+
+  echo "[3/4] Restoring files and settings..."
+  if [ -f "${dir}/storage.tar.gz" ]; then
+    # Unpack next to the current files and swap only when that worked.
+    storage_container 'set -e
+      new=/app/storage/.rollback; rm -rf "$new"; mkdir "$new"
+      tar -C "$new" -xzf -
+      find /app/storage -mindepth 1 -maxdepth 1 ! -name .rollback -exec rm -rf {} +
+      find "$new/storage" -mindepth 1 -maxdepth 1 -exec mv {} /app/storage/ \;
+      rm -rf "$new"' < "${dir}/storage.tar.gz" \
+      || fail "The uploaded files could not be restored. They are in ${dir}/storage.tar.gz"
+  fi
+  "${COMPOSE[@]}" exec -T db dropdb -U irp --force irp
+  "${COMPOSE[@]}" exec -T db psql -q -U irp -d postgres -c 'ALTER DATABASE irp_rollback RENAME TO irp'
+  cp -Rp "${dir}/files/." "${SCRIPT_DIR}/"
+  set_version "${version}"
+
+  echo "[4/4] Starting IRDoc ${version}..."
+  if [ "${PULL}" = true ]; then
+    "${COMPOSE[@]}" pull --quiet backend worker beat frontend \
+      || echo "Could not download the images; trying the ones on this server." >&2
+  fi
+  "${COMPOSE[@]}" up -d
+  "${COMPOSE[@]}" restart frontend
+  wait_for_health || fail "IRDoc ${version} does not become healthy. See: docker compose -f docker-compose.prod.yml logs backend"
+  cat <<EOF
+
+Rollback complete. IRDoc ${version} is running.
+The files in this checkout are still the newer ones. To match them: git checkout v${version}
+EOF
+}
+
+# Whatever stops an upgrade after the snapshot: say how to go back.
+on_exit() {
+  local rc=$?
+  if [ "${rc}" -ne 0 ] && [ -n "${SNAPSHOT_NAME}" ]; then
+    cat >&2 <<EOF
+
+The upgrade did not finish. To go back to the version you had:
+  bash "${SCRIPT_DIR}/upgrade.sh" --rollback ${SNAPSHOT_NAME}
+EOF
+  fi
+  exit "${rc}"
+}
+
+if [ "${ROLLBACK}" = true ]; then
+  rollback
+  exit 0
+fi
 
 echo "=== IRDoc Upgrade ==="
 echo "Target version: ${VERSION}"
@@ -115,11 +394,20 @@ To update a source install, from the directory you cloned:
   git pull
   cd docker && docker compose up -d --build
 
-If you downloaded a ZIP instead of cloning, switch to a git clone (or the
-installer wizard) so updates are possible — see
+If you downloaded a ZIP instead of cloning, switch to a git clone so updates
+are possible — see
 https://docs.irdoc.io/installation/upgrading
 EOF
   exit 1
+fi
+
+if [ "${TAKE_SNAPSHOT}" = true ]; then
+  echo "Saving a snapshot of the current install..."
+  take_snapshot
+  [ -f "${SNAPSHOTS_DIR}/${SNAPSHOT_NAME:-none}/SHA256SUMS" ] || fail "No snapshot was saved. Nothing has been changed."
+  trap on_exit EXIT
+else
+  echo "No snapshot (--no-snapshot): this upgrade can't be rolled back."
 fi
 
 # A pinned VERSION in docker/.env that lags behind the upgrade makes every
@@ -178,7 +466,11 @@ if [ -n "${repo_version}" ] && [ "${VERSION}" != "latest" ] && [ "${VERSION}" !=
 fi
 
 echo "[1/5] Pulling images..."
-VERSION=${VERSION} "${COMPOSE[@]}" pull
+if [ "${PULL}" = true ]; then
+  VERSION=${VERSION} "${COMPOSE[@]}" pull
+else
+  echo "Using the images on this server (--no-pull)."
+fi
 
 echo "[2/5] Running database migrations..."
 VERSION=${VERSION} "${COMPOSE[@]}" run --rm backend alembic upgrade head

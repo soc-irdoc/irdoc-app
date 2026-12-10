@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.feature_flags import check_feature
+from app.core.security import create_mfa_challenge_token
 from app.models.organization import Organization
 from app.services import session_service, sso_service
 
@@ -244,6 +245,41 @@ async def oidc_callback(
             detail="OIDC token missing email - ensure the 'email' scope is consented in your App Registration",
         )
 
+    # Accounts are matched by email, and whoever can edit a mailbox address in
+    # the directory can make it match. So an account protected by TOTP is linked
+    # to an Entra identity only after its TOTP code was entered once (#204).
+    external_id = sso_service.oidc_external_id(cfg.tenant_id, claims)
+    try:
+        existing, linked = await sso_service.find_oidc_user(db, external_id, email)
+    except sso_service.IdentityMismatchError:
+        logger.warning(
+            "SSO sign-in for %s refused: the IRDoc account is linked to another Entra identity. If the "
+            "Entra account was recreated, use Reset SSO link in Org Settings.", email,
+        )
+        refused = RedirectResponse(
+            url=f"{base}/login?sso_error=identity_mismatch", status_code=status.HTTP_302_FOUND,
+        )
+        refused.delete_cookie(STATE_COOKIE_NAME)
+        return refused
+    if existing is not None and existing.mfa_enabled and not linked:
+        logger.info("SSO sign-in for %s: asking for the TOTP code before linking the account", email)
+        browser = secrets.token_urlsafe(32)
+        challenge = create_mfa_challenge_token(
+            str(existing.id), str(existing.org_id), link_external_id=external_id,
+            link_browser_hash=sso_service.link_cookie_hash(browser),
+        )
+        # In the fragment: never sent to a server, so it is in no access log.
+        challenge_response = RedirectResponse(
+            url=f"{base}/login#mfa_challenge={challenge}",
+            status_code=status.HTTP_302_FOUND,
+        )
+        challenge_response.set_cookie(
+            sso_service.LINK_COOKIE_NAME, browser, httponly=True, samesite="strict",
+            secure=settings.COOKIE_SECURE, max_age=300,
+        )
+        challenge_response.delete_cookie(STATE_COOKIE_NAME)
+        return challenge_response
+
     # Role from the mapped group / app-role / user object IDs (#172)
     claims = await _add_graph_groups(claims, cfg, tokens.get("access_token"), email)
     mapped_role, matched_key = sso_service.match_sso_role(claims, cfg.role_mappings)
@@ -253,6 +289,7 @@ async def oidc_callback(
     try:
         user = await sso_service.provision_oidc_user(
             db, org=org, email=email, full_name=full_name, mapped_role=mapped_role,
+            external_id=external_id,
         )
         await db.commit()
     except Exception as exc:
@@ -267,7 +304,9 @@ async def oidc_callback(
         url=f"{base}/",
         status_code=status.HTTP_302_FOUND,
     )
-    await session_service.open_session(db, redirect_response, user)
+    # mfa_verified: the identity provider handles MFA for linked accounts. Without
+    # it /auth/refresh turns away users who also have TOTP (#204).
+    await session_service.open_session(db, redirect_response, user, mfa_verified=True)
     redirect_response.delete_cookie(STATE_COOKIE_NAME)
     return redirect_response
 

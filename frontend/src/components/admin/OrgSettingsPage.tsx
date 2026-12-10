@@ -10,6 +10,7 @@ import {
   useUpdateUserRole,
   useDeactivateUser,
   useResetUserMFA,
+  useResetUserSSOLink,
 } from '@/hooks/useAdmin'
 import { useAuthStore } from '@/stores/authStore'
 import { useUIStore } from '@/stores/uiStore'
@@ -181,6 +182,7 @@ export function OrgSettingsPage() {
   const updateRole = useUpdateUserRole()
   const deactivate = useDeactivateUser()
   const resetMFA = useResetUserMFA()
+  const resetSSOLink = useResetUserSSOLink()
   const revokeInvite = useRevokeInvite()
   const sendInvite = useSendInvite()
   const [showInviteModal, setShowInviteModal] = useState(false)
@@ -188,6 +190,7 @@ export function OrgSettingsPage() {
   const [pendingRole, setPendingRole] = useState('')
   const [deactivateTarget, setDeactivateTarget] = useState<OrgUser | null>(null)
   const [resetMFATarget, setResetMFATarget] = useState<OrgUser | null>(null)
+  const [resetSSOTarget, setResetSSOTarget] = useState<OrgUser | null>(null)
   const [showMFAEnforceConfirm, setShowMFAEnforceConfirm] = useState(false)
 
   // User auth
@@ -258,6 +261,16 @@ export function OrgSettingsPage() {
       setResetMFATarget(null)
     } catch {
       addToast('Failed to reset MFA', 'error')
+    }
+  }
+
+  async function handleResetSSOLink(user: OrgUser) {
+    try {
+      await resetSSOLink.mutateAsync(user.id)
+      addToast(`SSO link reset for ${user.full_name}`, 'success')
+      setResetSSOTarget(null)
+    } catch {
+      addToast('Failed to reset the SSO link', 'error')
     }
   }
 
@@ -460,7 +473,7 @@ export function OrgSettingsPage() {
                               Edit role
                             </button>
                           )}
-                          {u.mfa_enabled && u.auth_provider !== 'oidc' && (
+                          {u.mfa_enabled && (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
@@ -469,6 +482,16 @@ export function OrgSettingsPage() {
                               title="Reset MFA - user must re-enroll on next login"
                             >
                               Reset MFA
+                            </button>
+                          )}
+                          {u.sso_linked && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setResetSSOTarget(u)}
+                              title="Use this when the user's Entra ID account was recreated"
+                            >
+                              Reset SSO link
                             </button>
                           )}
                           <button
@@ -906,6 +929,29 @@ export function OrgSettingsPage() {
               disabled={resetMFA.isPending}
             >
               {resetMFA.isPending ? 'Resetting…' : 'Reset MFA'}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {resetSSOTarget && (
+        <Modal open onClose={() => setResetSSOTarget(null)} title="Reset the SSO link for this user?" size="sm">
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>
+            <strong style={{ color: 'var(--text-primary)' }}>{resetSSOTarget.full_name}</strong> will be signed
+            out. The next Entra ID user who signs in as {resetSSOTarget.email} is linked to this account. Only do
+            this if their Entra ID account was recreated.
+          </p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setResetSSOTarget(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              onClick={() => handleResetSSOLink(resetSSOTarget)}
+              disabled={resetSSOLink.isPending}
+            >
+              {resetSSOLink.isPending ? 'Resetting…' : 'Reset SSO link'}
             </button>
           </div>
         </Modal>

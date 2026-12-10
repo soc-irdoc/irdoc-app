@@ -24,7 +24,9 @@ export function LoginPage() {
       ? 'You were signed out after a period of inactivity. Please log in again.'
       : reason === 'session_expired'
         ? 'Your session expired. Please log in again.'
-        : '',
+        : searchParams.get('sso_error') === 'identity_mismatch'
+          ? 'This IRDoc account is linked to a different Entra ID user. Ask an admin to reset the SSO link.'
+          : '',
   )
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null)
   const [mfaSetupToken, setMfaSetupToken] = useState<string | null>(null)
@@ -35,6 +37,15 @@ export function LoginPage() {
   const [setupEmail, setSetupEmail] = useState('admin@localhost')
   const [setupPw, setSetupPw] = useState('')
   const [setupLoading, setSetupLoading] = useState(false)
+
+  // First SSO sign-in of a user who already has TOTP: the backend sends them
+  // here to enter their code once. Take the token out of the address bar.
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('mfa_challenge')
+    if (!token) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    setMfaChallengeToken(token)
+  }, [])
 
   useEffect(() => {
     if (user) navigate('/incidents', { replace: true })

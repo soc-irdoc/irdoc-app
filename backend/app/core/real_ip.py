@@ -5,7 +5,7 @@ The backend is only reachable through the frontend container's nginx (compose
 nginx container's Docker address. Audit logs recorded 172.x addresses, and the
 rate limiter, keyed on that address, counted every user as one client.
 
-Every nginx config IRDoc has shipped (image default, installer, examples) sets
+Every nginx config IRDoc has shipped (image default, examples, the old installer) sets
 `proxy_set_header X-Real-IP $remote_addr;`. nginx overwrites the header, so a
 client can't forge it, and behind a load balancer `real_ip` (set_real_ip_from)
 makes $remote_addr the real client. This middleware puts that address into the
