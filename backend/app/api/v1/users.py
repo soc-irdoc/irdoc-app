@@ -4,12 +4,13 @@ User management + invite endpoints.
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import require_permission
 from app.core.security import hash_password
+from app.models.mcp import McpConnection
 from app.models.user import User
 from app.schemas.admin import (
     InviteAccept,
@@ -149,6 +150,10 @@ async def deactivate_user(
             )
 
     user.is_active = False
+    # Ended, not paused: reactivating must not bring sessions or AI assistant
+    # connections back (#209)
+    session_service.revoke_all_sessions(user)
+    await db.execute(delete(McpConnection).where(McpConnection.user_id == user.id))
     await db.flush()
     await db.commit()
 

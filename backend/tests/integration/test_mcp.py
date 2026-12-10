@@ -23,7 +23,7 @@ from sqlalchemy import func, select, update
 
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.core.security import create_access_token
+from app.core.security import create_access_token, create_refresh_token
 from app.mcp_server import app as mcp_app
 from app.mcp_server import vendors
 from app.models.ai_config import AiConfig
@@ -33,6 +33,7 @@ from app.models.ioc import IOC
 from app.models.mcp import McpClient, McpConnection, McpToken
 from app.models.organization import Organization
 from app.models.report import Report
+from app.models.template import ReportTemplate
 from app.models.timeline import TimelineEntry
 from app.models.user import User
 
@@ -127,10 +128,20 @@ async def web(client, db_session, monkeypatch):
     await task
 
 
-async def _approve(client, user, authorize_location: str, **decision):
+def _session(user, **change) -> dict:
+    """The browser's session cookie, as a sign-in leaves it."""
+    now = datetime.now(UTC)
+    claims = {"expires_at": now + timedelta(hours=1), "auth_time": now, "token_version": user.token_version, **change}
+    return {"refresh_token": create_refresh_token(str(user.id), str(user.org_id), **claims)}
+
+
+async def _approve(client, user, authorize_location: str, cookies=None, **decision):
     """What the approval page does."""
     page, _, token = authorize_location.partition("#request=")
     assert page == f"{BASE}/connect-assistant"
+    client.cookies.clear()
+    for name, value in (_session(user) if cookies is None else cookies).items():
+        client.cookies.set(name, value)
     return await client.post(
         "/api/v1/mcp/authorize", json={"request": token, "approve": True, "allow_write": True, **decision}, headers=_headers(user),
     )
@@ -211,11 +222,15 @@ async def test_assistant_reads_an_incident_and_saves_what_it_wrote(web, client, 
 
         _, instructions = await _call(mcp, "get_writing_instructions", kind="legal")
         assert instructions.startswith("WRITE FOR OUR LAWYERS") and "ONLY the evidence" in instructions
-        assert await _data(mcp, "list_report_templates") == {"templates": []}
         prompt = await mcp.get_prompt("legal_report", {"incident": "INC-2026-014"})
         assert "WRITE FOR OUR LAWYERS" in prompt.messages[0].content.text
 
         await _data(mcp, "save_ai_draft", incident="INC-2026-014", kind="summary", text=" It was phishing — contained. ")
+        hidden = ReportTemplate(org_id=org.id, name="Old", destination="legal", schema_json=[], is_hidden=True)
+        db_session.add(hidden)
+        await db_session.flush()
+        ok, text = await _call(mcp, "create_ai_report", incident="INC-2026-014", text="x", template_id=str(hidden.id))
+        assert not ok and "Unknown template" in text
         with patch("app.services.report_service.generate_report.delay") as generate:
             await _data(mcp, "create_ai_report", incident="INC-2026-014", text="The report.")
             assert generate.call_args.args[1] is False  # no AI provider is asked
@@ -228,8 +243,7 @@ async def test_assistant_reads_an_incident_and_saves_what_it_wrote(web, client, 
     logged = (await db_session.execute(select(AuditLog).where(AuditLog.action.like("mcp.%")).order_by(AuditLog.id))).scalars().all()
     assert logged[0].action == "mcp.connected"
     assert [e.diff["tool"] for e in logged[1:]] == [
-        "search_incidents", "get_incident", "get_incident", "get_writing_instructions", "list_report_templates", "save_ai_draft",
-        "create_ai_report",
+        "search_incidents", "get_incident", "get_incident", "get_writing_instructions", "save_ai_draft", "create_ai_report",
     ]
     assert {(e.user_id, e.diff["assistant"]) for e in logged[1:]} == {(analyst.id, "claude")}
 
@@ -281,7 +295,10 @@ async def test_access_ends_at_once(web, client, db_session, org, analyst, incide
     connection = (await db_session.execute(select(McpConnection))).scalar_one()
 
     if ended_by == "deactivated":
-        analyst.is_active = False
+        resp = await client.put(f"/api/v1/users/{analyst.id}/deactivate", headers=_headers(admin))
+        assert resp.status_code == 200
+        # and reactivating doesn't bring it back
+        analyst.is_active = True
     elif ended_by == "signed out everywhere":
         analyst.token_version += 1
     elif ended_by == "expired":
@@ -444,6 +461,27 @@ async def test_approval_page(flow, client, db_session, org, analyst):
     assert (await _approve(client, analyst, location)).status_code == 400
 
 
+async def test_approving_needs_the_browsers_session(flow, client, db_session, org, analyst):
+    """A stolen access token outlives "sign out everywhere" by 15 minutes. It must
+    not become a 30-day connection."""
+    colleague = await _user(db_session, org, "admin", "colleague@example.com")
+    client_id = (await flow.register()).json()["client_id"]
+    location = (await flow.authorize(client_id)).headers["location"]
+    expired = datetime.now(UTC) - timedelta(hours=13)
+    for cookies in (
+        {}, {"refresh_token": "x"}, _session(colleague), _session(analyst, token_version=analyst.token_version - 1),
+        _session(analyst, auth_time=expired),
+    ):
+        resp = await _approve(client, analyst, location, cookies=cookies)
+        assert resp.status_code == 401, cookies
+        assert "Sign in again" in resp.json()["detail"]
+    analyst.mfa_enabled = True
+    await db_session.flush()
+    assert (await _approve(client, analyst, location)).status_code == 401
+    assert (await _approve(client, analyst, location, cookies=_session(analyst, mfa_verified=True))).status_code == 200
+    assert (await db_session.execute(select(func.count()).select_from(McpConnection))).scalar() == 1
+
+
 async def test_code_works_once_and_only_for_its_request(flow, db_session):
     client_id = (await flow.register()).json()["client_id"]
     other_id = (await flow.register()).json()["client_id"]
@@ -477,7 +515,12 @@ async def test_refresh_tokens_rotate_and_a_stolen_one_ends_the_connection(flow, 
     second = (await flow.refresh(client_id, first["refresh_token"])).json()
     assert second["refresh_token"] != first["refresh_token"]
     # The answer got lost and the assistant asks again right away
-    assert (await flow.refresh(client_id, first["refresh_token"])).status_code == 200
+    third = await flow.refresh(client_id, first["refresh_token"])
+    assert third.status_code == 200
+    # That leaves one chain: the second token is now an old one
+    second_again = await flow.refresh(client_id, second["refresh_token"])
+    assert second_again.status_code == 200  # still within the grace period
+    second = second_again.json()
     # Fewer rights on request, never more
     read_only = await flow.refresh(client_id, second["refresh_token"], scope="incidents.read")
     assert read_only.json()["scope"] == "incidents.read"

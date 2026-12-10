@@ -279,6 +279,12 @@ async def create_ai_report(
             template = uuid.UUID(template_id) if template_id else None
         except ValueError as exc:
             raise ToolError("Unknown template. Use list_report_templates.") from exc
+        if template is not None:
+            from app.services import template_service
+
+            visible = {t.id for t in await template_service.list_report_templates(db, str(user.org_id)) if not t.is_hidden}
+            if template not in visible:
+                raise ToolError("Unknown template. Use list_report_templates.")
         request = ReportGenerateRequest(format="pdf", report_template_id=str(template) if template else None)
         report = await report_service.enqueue_report(
             db, str(found.id), request, str(user.id), str(user.org_id), ai_text=_draft(text),

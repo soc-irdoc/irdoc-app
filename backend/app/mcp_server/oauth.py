@@ -313,6 +313,15 @@ class IRDocOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
 
     async def _issue(self, db: AsyncSession, connection: McpConnection, scopes: list[str]) -> OAuthToken:
         now = datetime.now(UTC)
+        # Only the newest refresh token stays usable. One that was handed out
+        # twice (within the grace period) leaves two chains; the older one is
+        # then a reused token and ends the connection when it comes back.
+        await db.execute(
+            update(McpToken)
+            .where(McpToken.connection_id == connection.id, McpToken.kind == "refresh", McpToken.used_at.is_(None))
+            .values(used_at=now)
+            .execution_options(synchronize_session=False)
+        )
         access, refresh = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         access_until = min(now + ACCESS_LIFETIME, connection.expires_at)
         db.add_all([

@@ -14,18 +14,18 @@ from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import require_permission
-from app.core.security import get_current_user
+from app.core.security import decode_token, get_current_user
 from app.mcp_server import oauth
 from app.mcp_server.vendors import VENDORS, check_manual_redirect_uri
 from app.models.mcp import McpClient
 from app.models.organization import Organization
-from app.services import audit_service, mcp_service
+from app.services import audit_service, mcp_service, session_service
 
 router = APIRouter(tags=["mcp"])
 
@@ -218,12 +218,36 @@ async def approval_details(
     }
 
 
+async def _live_session_user(
+    current_user=Depends(get_current_user),
+    raw_refresh: str | None = Cookie(default=None, alias=session_service.REFRESH_COOKIE_NAME),
+    db: AsyncSession = Depends(get_db),
+):
+    """The user, if this browser's session is still on. An access token alone is
+    not enough: it outlives "sign out everywhere" by up to 15 minutes, and a
+    stolen one must not become a 30-day connection."""
+    try:
+        payload = decode_token(raw_refresh or "", expected_type="refresh")
+        if payload.get("sub") != str(current_user.id):
+            raise HTTPException(status_code=401)
+        if current_user.mfa_enabled and not payload.get("mfa_verified"):
+            raise HTTPException(status_code=401)
+        # Checks the absolute lifetime and "sign out everywhere"
+        session_service.continue_session(
+            Response(), current_user, await session_service.get_policy(db, current_user.org_id), payload,
+        )
+    except HTTPException:
+        raise HTTPException(status_code=401, detail="Your session has ended. Sign in again, then approve.")
+    return current_user
+
+
 @router.post("/mcp/authorize")
 async def decide(
-    data: ApprovalDecision, db: AsyncSession = Depends(get_db), current_user=Depends(get_current_user),
+    data: ApprovalDecision, db: AsyncSession = Depends(get_db), current_user=Depends(_live_session_user),
 ):
     """Called by the approval page with the user's access token, which another
-    site doesn't have. The page then goes to the returned address."""
+    site doesn't have, and the session cookie of their browser. The page then
+    goes to the returned address."""
     request, client = await _read_request(db, data.request, current_user)
     if not data.approve:
         return {"data": {"redirect_to": oauth.denied_url(request)}, "error": None}
