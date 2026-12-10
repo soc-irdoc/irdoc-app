@@ -3,6 +3,7 @@ and the admin SSO config rules: secret on every save, enabling only after a
 passing connection test (Refs #172)."""
 import logging
 
+import pyotp
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -14,11 +15,12 @@ from app.models.audit import AuditLog
 from app.models.organization import Organization
 from app.models.sso_config import SSOConfig
 from app.models.user import User
-from app.services import sso_service
+from app.services import mfa_service, sso_service
 
 GROUP_SENIOR = "44444444-4444-4444-4444-444444444444"
 TENANT = "55555555-5555-5555-5555-555555555555"
 CLIENT = "66666666-6666-6666-6666-666666666666"
+TOTP_SECRET = pyotp.random_base32()
 
 
 # ─── /auth/oidc/callback ─────────────────────────────────────────────────────
@@ -94,30 +96,102 @@ async def test_new_user_in_mapped_group_signs_in_as_senior_analyst(
     assert f"mapping {GROUP_SENIOR} -> senior_analyst" in caplog.text
 
 
+OID = "77777777-7777-7777-7777-777777777777"
+OTHER_OID = "88888888-8888-8888-8888-888888888888"
+
+
+async def _totp_user(db_session, org, email="linked@corp.test", **kw):
+    user = User(
+        org_id=org.id, email=email, full_name="Linked", role="admin",
+        password_hash=hash_password("TestPass123!"), avatar_initials="LI", mfa_enabled=True,
+        totp_secret=mfa_service.encrypt_secret(TOTP_SECRET), **kw,
+    )
+    db_session.add(user)
+    await db_session.flush()
+    return user
+
+
+def _challenge(resp) -> str:
+    assert resp.status_code == 302
+    url, _, token = resp.headers["location"].partition("#mfa_challenge=")
+    assert url.endswith("/login") and token, resp.headers["location"]
+    assert "refresh_token" not in resp.cookies
+    return token
+
+
 @pytest.mark.asyncio
-async def test_user_who_enrolled_totp_before_sso_gets_a_working_session(
+async def test_first_sso_signin_of_a_totp_user_asks_for_the_code_once(
     client, db_session, default_org_sso, monkeypatch,
 ):
-    """The identity provider handles MFA for SSO sign-ins, so the session must
-    survive /auth/refresh. A password sign-in still asks for the TOTP code."""
     org, _ = default_org_sso
-    db_session.add(User(
-        org_id=org.id, email="linked@corp.test", full_name="Linked", role="analyst",
-        password_hash=hash_password("TestPass123!"), avatar_initials="LI", mfa_enabled=True,
-    ))
-    await db_session.flush()
-    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Linked"})
+    user = await _totp_user(db_session, org)
+    _sign_in_with(monkeypatch, {"email": "linked@corp.test", "name": "Linked", "oid": OID})
 
-    assert (await _callback(client)).status_code == 302
-    # What the frontend does right after the redirect, and then periodically
+    token = _challenge(await _callback(client))
+    resp = await client.post(
+        "/api/v1/auth/mfa/verify", json={"code": pyotp.TOTP(TOTP_SECRET).now()},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 200
+    await db_session.refresh(user)
+    assert user.external_id == f"oidc:{TENANT}:{OID}"
+    assert user.auth_provider == "oidc"
+
+    # From now on Entra handles MFA: straight in, and the session keeps refreshing
+    client.cookies.clear()
+    again = await _callback(client)
+    assert "mfa_challenge" not in again.headers["location"]
     assert (await client.post("/api/v1/auth/refresh")).status_code == 200
     assert (await client.post("/api/v1/auth/refresh")).status_code == 200
 
+    # The password still needs the second factor
     login = await client.post(
         "/api/v1/auth/login", json={"email": "linked@corp.test", "password": "TestPass123!"},
     )
     assert login.json()["data"]["mfa_challenge_token"]
     assert not login.json()["data"]["access_token"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("linked_to", [None, f"oidc:{TENANT}:{OID}"])
+async def test_another_entra_identity_with_the_same_email_does_not_get_past_totp(
+    client, db_session, default_org_sso, monkeypatch, linked_to,
+):
+    org, _ = default_org_sso
+    user = await _totp_user(db_session, org, external_id=linked_to)
+    _sign_in_with(monkeypatch, {
+        "email": "linked@corp.test", "name": "Somebody Else", "oid": OTHER_OID, "groups": [GROUP_SENIOR],
+    })
+
+    for _ in range(2):  # trying again changes nothing
+        token = _challenge(await _callback(client))
+        assert (await client.post("/api/v1/auth/refresh")).status_code == 401
+        wrong = await client.post(
+            "/api/v1/auth/mfa/verify", json={"code": "000000"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert wrong.status_code == 401
+
+    await db_session.refresh(user)
+    assert (user.external_id, user.full_name, user.role) == (linked_to, "Linked", "admin")
+
+
+@pytest.mark.asyncio
+async def test_sso_account_is_found_by_its_identity_after_an_email_change(
+    client, db_session, default_org_sso, monkeypatch,
+):
+    _sign_in_with(monkeypatch, {"email": "maiden@corp.test", "name": "A", "oid": OID})
+    await _callback(client)
+    _sign_in_with(monkeypatch, {"email": "married@corp.test", "name": "A", "oid": OID})
+    await _callback(client)
+
+    users = (await db_session.execute(
+        select(User).where(User.external_id == f"oidc:{TENANT}:{OID}")
+    )).scalars().all()
+    assert [u.email for u in users] == ["maiden@corp.test"]
+    assert (await db_session.execute(
+        select(User).where(User.email == "married@corp.test")
+    )).scalar_one_or_none() is None
 
 
 @pytest.mark.asyncio

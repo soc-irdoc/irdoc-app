@@ -26,7 +26,7 @@ from app.schemas.auth import (
     MFAVerifyRequest,
     UserOut,
 )
-from app.services import mfa_service, session_service
+from app.services import mfa_service, session_service, sso_service
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -107,6 +107,13 @@ async def _get_user_for_challenge(
     return user
 
 
+async def _get_identity_to_link(
+    credentials: HTTPAuthorizationCredentials = Depends(_bearer),
+) -> str | None:
+    """Dependency: the SSO identity an mfa_challenge token asks to link, if any."""
+    return decode_token(credentials.credentials, expected_type="mfa_challenge").get("link_external_id")
+
+
 @router.get("/setup")
 async def get_mfa_setup(
     user=Depends(_get_user_for_setup),
@@ -178,6 +185,7 @@ async def verify_mfa(
     body: MFAVerifyRequest,
     response: Response,
     user=Depends(_get_user_for_challenge),
+    link_external_id: str | None = Depends(_get_identity_to_link),
     db: AsyncSession = Depends(get_db),
 ):
     """Complete an MFA challenge login. Accepts a 6-digit TOTP code or a backup code."""
@@ -200,6 +208,10 @@ async def verify_mfa(
                 detail="Invalid or already-used TOTP code",
             )
         user.last_otp_counter = counter
+        await db.commit()
+
+    if link_external_id:
+        await sso_service.link_identity(db, user, link_external_id)
         await db.commit()
 
     access_token, session = await session_service.open_session(db, response, user, mfa_verified=True)

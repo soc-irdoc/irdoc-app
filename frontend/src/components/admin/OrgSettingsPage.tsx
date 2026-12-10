@@ -460,7 +460,7 @@ export function OrgSettingsPage() {
                               Edit role
                             </button>
                           )}
-                          {u.mfa_enabled && u.auth_provider !== 'oidc' && (
+                          {u.mfa_enabled && (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"

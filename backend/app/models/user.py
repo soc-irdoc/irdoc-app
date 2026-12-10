@@ -32,6 +32,9 @@ class User(Base):
     mfa_enrolled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_otp_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # replay protection
     auth_provider: Mapped[str] = mapped_column(String(20), server_default="local", default="local", nullable=False)
+    # The identity provider's own, unchanging ID for this user, e.g.
+    # "oidc:<tenant>:<object id>". Unlike the email it can't be reassigned.
+    external_id: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
     # Bumped to end every session of this user (#123); see session_service.
     token_version: Mapped[int] = mapped_column(Integer, server_default="0", default=0, nullable=False)
 
