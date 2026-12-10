@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm@sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 # ── Non-root user (security hardening) ─────────────────────────────────────────
 RUN groupadd -r irp && useradd -r -g irp irp
@@ -12,7 +12,11 @@ RUN groupadd -r irp && useradd -r -g irp irp
 # has been failing with "pgrep: not found" (exit 127) since it was added -
 # beat itself runs fine, only the healthcheck was broken, so the container
 # always reported unhealthy.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+# CI passes the current week, so a cached layer is never more than a week old.
+# Without it the build cache keeps serving the packages of an earlier build.
+ARG OS_PATCH_WEEK=""
+RUN echo "OS patches: ${OS_PATCH_WEEK:-local build}" \
+    && apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangoft2-1.0-0 \

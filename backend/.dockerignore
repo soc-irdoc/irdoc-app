@@ -1,0 +1,9 @@
+# Local files that must not end up in the image.
+.env*
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov

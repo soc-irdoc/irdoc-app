@@ -1,14 +1,18 @@
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:alpine@sha256:72ba65eb42c10344912a84ff42408db7d34f2feb642204570ab8fc5ffd29f1d3
+FROM nginx:alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
 # `apk upgrade` picks up Alpine package-index security patches (e.g.
 # libuuid) that land between base-image rebuilds.
-RUN apk update && apk upgrade --no-cache
+# CI passes the current week, so a cached layer is never more than a week old.
+# Without it the build cache keeps serving the packages of an earlier build.
+ARG OS_PATCH_WEEK=""
+RUN echo "OS patches: ${OS_PATCH_WEEK:-local build}" \
+    && apk update && apk upgrade --no-cache
 COPY --from=builder /app/dist /usr/share/nginx/html
 # The default config lives in the image, so it always matches the snippet
 # below (#131). At start-up 90-irdoc-select-conf.sh installs the install's own
