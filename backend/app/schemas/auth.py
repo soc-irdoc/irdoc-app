@@ -21,6 +21,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class SSOLinkRequest(BaseModel):
+    password: str
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str
     new_password: str
@@ -63,6 +67,7 @@ class UserOut(BaseModel):
     is_active: bool
     must_reset_password: bool
     mfa_enabled: bool
+    auth_provider: str = "local"
     backup_codes_remaining: int = Field(ge=0, le=10)  # computed from len(backup_codes) on the ORM object
 
     model_config = {"from_attributes": True}

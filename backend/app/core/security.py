@@ -104,6 +104,21 @@ def create_mfa_challenge_token(
     return jwt.encode(claims, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
+def create_sso_link_token(user_id: str, org_id: str, external_id: str, browser_hash: str) -> str:
+    """Short-lived token for the first SSO sign-in to a local account without
+    TOTP: the account's password must be entered before the identity is linked.
+    The arguments mean the same as in create_mfa_challenge_token."""
+    expire = datetime.now(UTC) + timedelta(minutes=5)
+    return jwt.encode(
+        {
+            "sub": str(user_id), "org": str(org_id), "exp": expire, "type": "sso_link",
+            "link_external_id": external_id, "link_browser_hash": browser_hash,
+        },
+        settings.SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+
 def create_mfa_setup_token(user_id: str, org_id: str) -> str:
     """Short-lived token for users who need to enroll MFA (org policy requires it)."""
     expire = datetime.now(UTC) + timedelta(minutes=10)

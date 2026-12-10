@@ -221,11 +221,15 @@ export function SettingsPage() {
         {/* Change Password */}
         <SettingsRow
           title="Password"
-          description="Change your account password"
+          description={user?.auth_provider === 'ldap'
+            ? 'Managed by your company directory. Change it there.'
+            : 'Change your account password'}
         >
-          <Button variant="ghost" size="sm" onClick={() => setShowPwForm(!showPwForm)}>
-            {showPwForm ? 'Cancel' : 'Change'}
-          </Button>
+          {user?.auth_provider !== 'ldap' && (
+            <Button variant="ghost" size="sm" onClick={() => setShowPwForm(!showPwForm)}>
+              {showPwForm ? 'Cancel' : 'Change'}
+            </Button>
+          )}
         </SettingsRow>
 
         {showPwForm && (

@@ -101,7 +101,7 @@ apiClient.interceptors.response.use(
       // Sign-in and MFA action endpoints: 401 means wrong credentials or code,
       // not an expired session. Let the calling component show the error -
       // no sign-out, no reload (a reload to /login wiped the sign-in error).
-      const credentialUrls = ['/auth/login', '/auth/mfa/verify', '/auth/mfa/setup/complete']
+      const credentialUrls = ['/auth/login', '/auth/mfa/verify', '/auth/mfa/setup/complete', '/auth/oidc/link']
       if (credentialUrls.some((u) => original.url?.includes(u))) {
         return Promise.reject(error)
       }

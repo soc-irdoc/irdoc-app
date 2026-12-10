@@ -6,6 +6,9 @@ import { getErrorMessage } from '@/lib/utils'
 import type { SSOTestResult } from '@/types/admin'
 import { SmtpSection } from '@/components/integrations/SmtpSection'
 import { AiSection } from '@/components/integrations/AiSection'
+import { LdapSection } from '@/components/integrations/LdapSection'
+import { RoleMappingsEditor } from '@/components/integrations/RoleMappingsEditor'
+import { mappingsToObject, mappingsToRows, sameMappings, type RoleMapping } from '@/components/integrations/roleMappings'
 import { useUIStore } from '@/stores/uiStore'
 import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { Modal } from '@/components/common/Modal'
@@ -283,21 +286,6 @@ function IntegrationCard({ integration }: { integration: Integration }) {
 
 // ── Identity & Access Section (SSO / OIDC) ───────────────────────────────────
 
-const ROLE_OPTIONS = ['viewer', 'analyst', 'senior_analyst', 'admin']
-
-interface RoleMapping { group: string; role: string }
-
-function mappingsToObject(rows: RoleMapping[]): Record<string, string> {
-  const obj: Record<string, string> = {}
-  rows.forEach(({ group, role }) => { if (group.trim()) obj[group.trim()] = role })
-  return obj
-}
-
-function sameMappings(a: Record<string, string>, b: Record<string, string>): boolean {
-  const ka = Object.keys(a)
-  return ka.length === Object.keys(b).length && ka.every((k) => b[k] === a[k])
-}
-
 export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
   const addToast = useUIStore((s) => s.addToast)
   const { data: ssoConfig, isLoading } = useSSOConfig()
@@ -341,9 +329,7 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
       setClientId(ssoConfig.client_id ?? '')
       setGraphLookup(ssoConfig.graph_group_lookup ?? false)
       // client_secret is never returned - the admin re-enters it for every save
-      setRoleMappings(
-        Object.entries(ssoConfig.role_mappings ?? {}).map(([group, role]) => ({ group, role }))
-      )
+      setRoleMappings(mappingsToRows(ssoConfig.role_mappings))
     }
   }, [ssoConfig])
 
@@ -445,10 +431,10 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
   return (
     <div style={{ marginBottom: 32 }} id="identity-section">
       <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
-        Single sign-on
+        Identity
       </h3>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14, marginTop: -8 }}>
-        Connect your identity provider for SSO and automatic user provisioning.
+        Let people sign in with their company account. Their IRDoc account is created at the first sign-in.
       </p>
 
       <div style={{
@@ -593,43 +579,11 @@ export function IdentitySection({ autoExpand }: { autoExpand: boolean }) {
                     with <strong>Group ID</strong> as the format for the ID token. Groups synced from on-prem AD may otherwise
                     arrive as names or SIDs, which an Object ID mapping won&apos;t match.
                   </p>
-                  {roleMappings.map((mapping, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <input
-                        type="text"
-                        className="form-input"
-                        style={{ flex: 1 }}
-                        placeholder="Group / user Object ID (GUID) or app role"
-                        value={mapping.group}
-                        onChange={(e) => setRoleMappings((prev) => prev.map((m, idx) => idx === i ? { ...m, group: e.target.value } : m))}
-                      />
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>→</span>
-                      <div className="select-wrap" style={{ width: 150 }}>
-                        <select
-                          className="form-input"
-                          value={mapping.role}
-                          onChange={(e) => setRoleMappings((prev) => prev.map((m, idx) => idx === i ? { ...m, role: e.target.value } : m))}
-                        >
-                          {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r.replace('_', ' ')}</option>)}
-                        </select>
-                      </div>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        style={{ color: 'var(--red)', flexShrink: 0 }}
-                        onClick={() => setRoleMappings((prev) => prev.filter((_, idx) => idx !== i))}
-                        aria-label="Remove mapping"
-                      ><FaXmark size={12} aria-hidden="true" /></button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ alignSelf: 'flex-start' }}
-                    onClick={() => setRoleMappings((prev) => [...prev, { group: '', role: 'analyst' }])}
-                  >
-                    Add mapping
-                  </button>
+                  <RoleMappingsEditor
+                    rows={roleMappings}
+                    onChange={setRoleMappings}
+                    placeholder="Group / user Object ID (GUID) or app role"
+                  />
                   <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
@@ -733,7 +687,7 @@ export function IntegrationsPage() {
               textTransform: 'capitalize',
             }}
           >
-            {cat === 'all' ? 'All' : cat === 'sso' ? 'Single sign-on' : cat === 'email' ? 'Email' : cat === 'ai' ? 'AI' : CATEGORY_LABELS[cat as keyof typeof CATEGORY_LABELS] ?? cat}
+            {cat === 'all' ? 'All' : cat === 'sso' ? 'Identity' : cat === 'email' ? 'Email' : cat === 'ai' ? 'AI' : CATEGORY_LABELS[cat as keyof typeof CATEGORY_LABELS] ?? cat}
           </button>
         ))}
       </div>
@@ -767,7 +721,10 @@ export function IntegrationsPage() {
       )}
 
       {(activeCategory === 'all' || activeCategory === 'sso') && (
-        <IdentitySection autoExpand={autoExpandIdentity} />
+        <>
+          <IdentitySection autoExpand={autoExpandIdentity} />
+          <LdapSection />
+        </>
       )}
 
       {(activeCategory === 'all' || activeCategory === 'email') && (

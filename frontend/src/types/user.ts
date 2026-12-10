@@ -11,5 +11,6 @@ export interface User {
   is_active: boolean
   must_reset_password: boolean
   mfa_enabled: boolean
+  auth_provider?: 'local' | 'oidc' | 'ldap'
   backup_codes_remaining: number
 }

@@ -11,11 +11,14 @@ import {
   useDeactivateUser,
   useResetUserMFA,
   useResetUserSSOLink,
+  useSSOConfig,
+  useLDAPConfig,
 } from '@/hooks/useAdmin'
 import { useAuthStore } from '@/stores/authStore'
 import { useUIStore } from '@/stores/uiStore'
 import { getErrorMessage } from '@/lib/utils'
 import { Modal } from '@/components/common/Modal'
+import { SignInMethodModal } from '@/components/admin/SignInMethodModal'
 import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { ROLE_LABELS, ROLE_COLORS } from '@/types/admin'
 import type { OrgUser } from '@/types/admin'
@@ -191,6 +194,9 @@ export function OrgSettingsPage() {
   const [deactivateTarget, setDeactivateTarget] = useState<OrgUser | null>(null)
   const [resetMFATarget, setResetMFATarget] = useState<OrgUser | null>(null)
   const [resetSSOTarget, setResetSSOTarget] = useState<OrgUser | null>(null)
+  const [signInTarget, setSignInTarget] = useState<OrgUser | null>(null)
+  const { data: sso } = useSSOConfig()
+  const { data: ldap } = useLDAPConfig()
   const [showMFAEnforceConfirm, setShowMFAEnforceConfirm] = useState(false)
 
   // User auth
@@ -274,6 +280,16 @@ export function OrgSettingsPage() {
     }
   }
 
+  /** What a user can be switched to. LDAP stays in the list for LDAP users:
+   *  choosing it again links them to a directory account that was recreated. */
+  function signInMethodsFor(user: OrgUser): OrgUser['auth_provider'][] {
+    const methods: OrgUser['auth_provider'][] = []
+    if (ldap?.is_enabled) methods.push('ldap')
+    if (sso?.is_enabled && user.auth_provider !== 'oidc') methods.push('oidc')
+    if (user.auth_provider !== 'local') methods.push('local')
+    return methods
+  }
+
   async function handleMFAToggle(value: boolean) {
     if (value) {
       setShowMFAEnforceConfirm(true)
@@ -290,7 +306,7 @@ export function OrgSettingsPage() {
   async function handleMFAEnforceConfirm() {
     try {
       await updateOrg.mutateAsync({ mfa_required: true })
-      addToast('MFA is now required for all local users', 'success')
+      addToast('MFA is now required for local and LDAP users', 'success')
       setShowMFAEnforceConfirm(false)
     } catch {
       addToast('Failed to enable MFA requirement', 'error')
@@ -314,8 +330,8 @@ export function OrgSettingsPage() {
 
   const AUTH_OPTIONS: { id: AuthSource; icon: IconType; label: string; desc: string }[] = [
     { id: 'local',  icon: FaUserLock, label: 'Local users',        desc: 'Managed manually in the Team section' },
-    { id: 'azure',  icon: FaMicrosoft, label: 'Entra ID / Azure AD', desc: 'Import users from Azure Active Directory' },
-    { id: 'onprem', icon: FaBuildingUser, label: 'On-Premises AD',      desc: 'Planned: not available yet' },
+    { id: 'azure',  icon: FaMicrosoft, label: 'Entra ID / Azure AD', desc: 'Sign in with Microsoft single sign-on' },
+    { id: 'onprem', icon: FaBuildingUser, label: 'LDAP / on-premises AD', desc: 'Sign in with Active Directory or another LDAP directory' },
   ]
 
   return (
@@ -449,6 +465,9 @@ export function OrgSettingsPage() {
                         </span>
                       </td>
                       <td style={tableCellStyle}>
+                        {u.auth_provider === 'ldap' && (
+                          <span className="chip chip-blue" style={{ marginRight: 6 }} title="Signs in with the LDAP directory">LDAP</span>
+                        )}
                         {u.auth_provider === 'oidc' ? (
                           <span className="chip chip-blue" title="MFA is managed by the identity provider">Via SSO</span>
                         ) : u.mfa_enabled ? (
@@ -471,6 +490,16 @@ export function OrgSettingsPage() {
                               onClick={() => { setEditingRoleId(u.id); setPendingRole(u.role) }}
                             >
                               Edit role
+                            </button>
+                          )}
+                          {u.id !== currentUser?.id && signInMethodsFor(u).length > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setSignInTarget(u)}
+                              title="Change how this user signs in"
+                            >
+                              Sign-in
                             </button>
                           )}
                           {u.mfa_enabled && (
@@ -688,11 +717,11 @@ export function OrgSettingsPage() {
                 gap: 12,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow)', flexShrink: 0 }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: sso?.is_enabled ? 'var(--green)' : 'var(--yellow)', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Entra ID / Azure AD</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
-                      Not configured - set up SSO (OIDC) in Integrations
+                      {sso?.is_enabled ? 'Active' : 'Not active - set up SSO (OIDC) in Integrations'}
                     </div>
                   </div>
                 </div>
@@ -720,12 +749,11 @@ export function OrgSettingsPage() {
                 gap: 12,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow)', flexShrink: 0 }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: ldap?.is_enabled ? 'var(--green)' : 'var(--yellow)', flexShrink: 0 }} />
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>On-Premises AD / LDAP: planned</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>LDAP / on-premises AD</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
-                      Sign-in against on-premises Active Directory (LDAP / LDAPS) is not available yet; it is
-                      planned for a later release. Until then, use Entra ID single sign-on or local accounts with MFA.
+                      {ldap?.is_enabled ? 'Active' : 'Not active - set up the directory in Integrations'}
                     </div>
                   </div>
                 </div>
@@ -735,7 +763,7 @@ export function OrgSettingsPage() {
                   style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                   onClick={() => navigate('/admin/integrations?section=identity')}
                 >
-                  Set up Entra ID SSO →
+                  Configure LDAP →
                 </button>
               </div>
             )}
@@ -743,7 +771,7 @@ export function OrgSettingsPage() {
             {/* MFA requirement toggle */}
             <div style={{ borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Require MFA for all local users</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Require MFA for local and LDAP users</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                   SSO users are unaffected - MFA for SSO is managed by your identity provider.
                 </div>
@@ -751,7 +779,7 @@ export function OrgSettingsPage() {
               <ToggleSwitch
                 checked={org?.mfa_required ?? false}
                 onChange={handleMFAToggle}
-                ariaLabel="Require MFA for all local users"
+                ariaLabel="Require MFA for local and LDAP users"
               />
             </div>
 
@@ -895,7 +923,7 @@ export function OrgSettingsPage() {
 
       {/* MFA enforce confirmation */}
       {showMFAEnforceConfirm && (
-        <Modal open onClose={() => setShowMFAEnforceConfirm(false)} title="Require MFA for all local users?" size="sm">
+        <Modal open onClose={() => setShowMFAEnforceConfirm(false)} title="Require MFA for local and LDAP users?" size="sm">
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>
             Users without MFA will be required to enrol on their next login. There is no grace period.
             SSO users are not affected.
@@ -912,6 +940,14 @@ export function OrgSettingsPage() {
       )}
 
       {/* MFA reset confirmation */}
+      {signInTarget && (
+        <SignInMethodModal
+          user={signInTarget}
+          methods={signInMethodsFor(signInTarget)}
+          onClose={() => setSignInTarget(null)}
+        />
+      )}
+
       {resetMFATarget && (
         <Modal open onClose={() => setResetMFATarget(null)} title="Reset MFA for this user?" size="sm">
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20 }}>

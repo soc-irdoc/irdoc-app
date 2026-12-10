@@ -1,19 +1,25 @@
 """
-Admin endpoints - org settings, cloud storage config, SSO config.
+Admin endpoints - org settings, cloud storage config, SSO and LDAP config.
 """
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings as app_settings
 from app.core.database import get_db
 from app.core.feature_flags import check_feature
+from app.core.limiter import limiter
 from app.core.permissions import require_permission
+from app.models.ldap_config import LDAPConfig
 from app.models.organization import Organization
 from app.models.storage import StorageConfig
 from app.schemas.admin import (
+    LDAPConfigIn,
+    LDAPConfigOut,
+    LDAPConfigUpdate,
+    LDAPTestRequest,
     OrgSettingsUpdate,
     SSOConfigOut,
     SSOConfigUpdate,
@@ -21,7 +27,7 @@ from app.schemas.admin import (
     StorageConfigCreate,
     StorageConfigOut,
 )
-from app.services import audit_service, sso_service
+from app.services import audit_service, ldap_service, sso_service
 from app.services.integration_service import encrypt_config
 from app.services.storage.resolver import (
     get_storage_backend,
@@ -423,3 +429,100 @@ async def update_sso(
     await db.commit()
 
     return {"data": _sso_out(cfg), "error": None}
+
+
+# ── LDAP config ───────────────────────────────────────────────────────────────
+
+async def _ldap_bind_password(db: AsyncSession, org_id, data: LDAPConfigIn) -> str:
+    """The password to use: the one submitted, else the saved one, but only for
+    the same servers and account it was saved for."""
+    if data.bind_password:
+        return data.bind_password
+    saved = await ldap_service.get_config(db, org_id)
+    if saved is None or ldap_service.connection_target(saved) != ldap_service.connection_target(data):
+        raise HTTPException(
+            status_code=400,
+            detail="Enter the password of the service account. It is needed again when the servers, "
+                   "the encryption or the account change.",
+        )
+    return ldap_service.decrypt_bind_password(saved)
+
+
+@router.get("/ldap")
+async def get_ldap(
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission("users.manage")),
+):
+    """LDAP sign-in config, without the service account's password."""
+    cfg = await ldap_service.get_config(db, current_user.org_id)
+    return {"data": LDAPConfigOut.model_validate(cfg) if cfg else None, "error": None}
+
+
+@router.post("/ldap/test")
+@limiter.limit("20/minute")
+async def test_ldap_connection(
+    request: Request,
+    data: LDAPTestRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission("users.manage")),
+):
+    """Check the config without saving it, and optionally which groups and role
+    a user would get. A failed check is still a 200: the result says what failed."""
+    password = await _ldap_bind_password(db, current_user.org_id, data)
+    result = await ldap_service.check_connection(data, password, data.test_username)
+    await audit_service.log(
+        db,
+        org_id=str(current_user.org_id),
+        user_id=str(current_user.id),
+        action="ldap.connection_tested",
+        entity_type="ldap_config",
+        entity_id=str(current_user.org_id),
+        diff={"ok": result["ok"], "step": result["step"], "servers": data.servers},
+    )
+    await db.commit()
+    return {"data": result, "error": None}
+
+
+@router.put("/ldap")
+@limiter.limit("20/minute")
+async def update_ldap(
+    request: Request,
+    data: LDAPConfigUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission("users.manage")),
+):
+    """Save the LDAP config. With sign-in enabled, the connection is checked
+    first and nothing is saved if it fails."""
+    password = await _ldap_bind_password(db, current_user.org_id, data)
+    if data.is_enabled:
+        if not data.role_mappings and not data.default_role:
+            raise HTTPException(
+                status_code=400,
+                detail="Map at least one group or choose a default role. Otherwise nobody can sign in with LDAP.",
+            )
+        check = await ldap_service.check_connection(data, password)
+        if not check["ok"]:
+            raise HTTPException(status_code=400, detail=f"Connection test failed, nothing was saved: {check['message']}")
+
+    values = data.model_dump(exclude={"bind_password", "accept_unencrypted"})
+    cfg = await ldap_service.get_config(db, current_user.org_id)
+    if cfg is None:
+        cfg = LDAPConfig(org_id=current_user.org_id)
+        db.add(cfg)
+    for key, value in values.items():
+        setattr(cfg, key, value)
+    cfg.bind_password = ldap_service.encrypt_bind_password(password)
+    await db.flush()
+    await audit_service.log(
+        db,
+        org_id=str(current_user.org_id),
+        user_id=str(current_user.id),
+        action="ldap.config_updated",
+        entity_type="ldap_config",
+        entity_id=str(cfg.id),
+        diff={k: v for k, v in values.items() if k != "ca_certificate"},
+        request=request,
+        risk_level="high",
+    )
+    await db.commit()
+    return {"data": LDAPConfigOut.model_validate(cfg), "error": None}

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { LoginPage } from '@/pages/LoginPage'
+import apiClient from '@/lib/apiClient'
+import { useAuthStore } from '@/stores/authStore'
 
 vi.mock('@/lib/apiClient', () => ({
   default: { get: vi.fn().mockResolvedValue({ data: { data: { setup_complete: true } } }), post: vi.fn() },
@@ -28,6 +30,27 @@ describe('LoginPage after SSO', () => {
     renderLogin()
     expect(await screen.findByText('code for abc.def.ghi')).toBeInTheDocument()
     expect(window.location.hash).toBe('')
+  })
+
+  it('asks for the password of a local account and signs in with it', async () => {
+    window.history.replaceState(null, '', '/login#sso_link=abc.def.ghi')
+    const post = vi.mocked(apiClient.post)
+    post.mockRejectedValueOnce({ isAxiosError: true, response: { status: 401, data: { detail: 'Wrong password' } } })
+    post.mockResolvedValueOnce({ data: { data: { access_token: 'a.b.c', user: { id: '1', email: 'a@b.c' } } } })
+    renderLogin()
+    const field = await screen.findByLabelText('IRDoc password')
+    expect(window.location.hash).toBe('')
+
+    fireEvent.change(field, { target: { value: 'nope' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link and sign in' }))
+    expect(await screen.findByText('Wrong password')).toBeInTheDocument()
+
+    fireEvent.change(field, { target: { value: 'right' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link and sign in' }))
+    await vi.waitFor(() => expect(useAuthStore.getState().accessToken).toBe('a.b.c'))
+    expect(post).toHaveBeenLastCalledWith('/auth/oidc/link', { password: 'right' }, {
+      headers: { Authorization: 'Bearer abc.def.ghi' },
+    })
   })
 
   it('shows the normal form without a challenge', () => {
