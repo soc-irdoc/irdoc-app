@@ -13,6 +13,9 @@ Architecture:
 import asyncio
 import json
 import logging
+import time
+import uuid
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 import socketio
@@ -79,22 +82,110 @@ sio = socketio.AsyncServer(
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
+@dataclass
+class _Access:
+    """What a connection was opened with. The REST API checks the user on every
+    request; here close_ended_connections does it while the connection is open."""
+    user_id: uuid.UUID
+    token_version: int
+    expires_at: float
+
+
+_connections: dict[str, _Access] = {}
+
+CHECK_INTERVAL = 30  # seconds
+
+
+async def _active_users(user_ids) -> dict:
+    from sqlalchemy import select
+
+    from app.core.database import AsyncSessionLocal
+    from app.models.user import User
+
+    async with AsyncSessionLocal() as db:
+        users = await db.execute(select(User).where(User.id.in_(set(user_ids)), User.is_active.is_(True)))
+        return {user.id: user for user in users.scalars()}
+
+
+async def _access_from_token(token: str | None) -> _Access | None:
+    from app.core.security import decode_token
+
+    try:
+        payload = decode_token(token or "", expected_type="access")
+        user_id = uuid.UUID(payload["sub"])
+    except Exception:
+        return None
+    user = (await _active_users([user_id])).get(user_id)
+    return _Access(user_id, user.token_version, payload["exp"]) if user else None
+
+
 @sio.event
 async def connect(sid: str, environ: dict, auth: dict | None):
-    from app.core.security import decode_token
-    token = (auth or {}).get("token")
-    if not token:
+    access = await _access_from_token((auth or {}).get("token"))
+    if access is None:
         raise ConnectionRefusedError("Authentication required")
-    try:
-        decode_token(token, expected_type="access")
-    except Exception:
-        raise ConnectionRefusedError("Invalid token")
+    _connections[sid] = access
     await sio.save_session(sid, {"incident_rooms": []})
+
+
+@sio.on("auth:refresh")
+async def handle_auth_refresh(sid: str, data: dict):
+    """The browser got a new access token: the connection may stay open as long."""
+    access = await _access_from_token((data or {}).get("token"))
+    current = _connections.get(sid)
+    if access and current and access.user_id == current.user_id:
+        _connections[sid] = access
+
+
+async def close_ended_connections() -> None:
+    """Close connections whose token expired, or whose user was deactivated or
+    signed out everywhere. A browser that still has access connects again."""
+    connections = dict(_connections)
+    if not connections:
+        return
+    users = await _active_users(access.user_id for access in connections.values())
+    for sid, access in connections.items():
+        user = users.get(access.user_id)
+        if user is None or user.token_version != access.token_version or access.expires_at < time.time():
+            await sio.disconnect(sid)
+
+
+async def watch_connections() -> None:
+    while True:
+        await asyncio.sleep(CHECK_INTERVAL)
+        try:
+            await close_ended_connections()
+        except Exception:
+            logger.warning("Could not check the open live connections", exc_info=True)
+
+
+async def _viewer(sid: str, incident_id: str):
+    """The connected user if they may view the incident, as in the REST API."""
+    from sqlalchemy import select
+
+    from app.core.database import AsyncSessionLocal
+    from app.core.permissions import has_permission
+    from app.models.incident import Incident
+
+    access = _connections.get(sid)
+    try:
+        incident_uuid = uuid.UUID(str(incident_id))
+    except ValueError:
+        return None
+    user = (await _active_users([access.user_id])).get(access.user_id) if access else None
+    if user is None or not has_permission(user.role, "incidents.read"):
+        return None
+    async with AsyncSessionLocal() as db:
+        found = await db.execute(
+            select(Incident.id).where(Incident.id == incident_uuid, Incident.org_id == user.org_id)
+        )
+        return user if found.first() else None
 
 
 @sio.event
 async def disconnect(sid: str):
     """Clean up presence entries for every incident room this client was in."""
+    _connections.pop(sid, None)
     try:
         session = await sio.get_session(sid)
         incident_rooms = session.get("incident_rooms", [])
@@ -110,22 +201,25 @@ async def disconnect(sid: str):
 @sio.on("join:incident")
 async def handle_join_incident(sid: str, data: dict):
     incident_id = (data or {}).get("incident_id")
-    user = (data or {}).get("user")  # {id, full_name, avatar_initials}
     if not incident_id:
         return
+    user = await _viewer(sid, incident_id)
+    if user is None:
+        return
+    session = await sio.get_session(sid)
 
     await sio.enter_room(sid, f"incident:{incident_id}")
 
     # Track in session so disconnect can clean up
-    session = await sio.get_session(sid)
     rooms = session.get("incident_rooms", [])
     if incident_id not in rooms:
         rooms.append(incident_id)
         await sio.save_session(sid, {**session, "incident_rooms": rooms})
 
     # Presence
-    if user:
-        await _set_presence(sid, incident_id, user)
+    await _set_presence(sid, incident_id, {
+        "id": str(user.id), "full_name": user.full_name, "avatar_initials": user.avatar_initials,
+    })
 
     users = await _get_presence(incident_id)
     await sio.emit("presence:update", {"incident_id": incident_id, "users": users},
@@ -142,10 +236,10 @@ async def handle_leave_incident(sid: str, data: dict):
 
     session = await sio.get_session(sid)
     rooms = session.get("incident_rooms", [])
-    if incident_id in rooms:
-        rooms.remove(incident_id)
-        await sio.save_session(sid, {**session, "incident_rooms": rooms})
-
+    if incident_id not in rooms:
+        return
+    rooms.remove(incident_id)
+    await sio.save_session(sid, {**session, "incident_rooms": rooms})
     await _remove_presence(sid, incident_id)
 
 

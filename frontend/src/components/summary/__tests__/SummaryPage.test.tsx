@@ -65,7 +65,7 @@ describe('SummaryPage', () => {
       const card = screen.getByTestId(`ai-section-${label}`)
       expect(card).toHaveAttribute('aria-disabled', 'true')
       expect(within(card).getByRole('button', { name: 'Generate' })).toBeDisabled()
-      expect(within(card).getByText(/Local AI \(Ollama\) is disabled/)).toBeInTheDocument()
+      expect(within(card).getByText(/AI is disabled/)).toBeInTheDocument()
     }
   })
 

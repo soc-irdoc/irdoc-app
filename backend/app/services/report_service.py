@@ -10,8 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.feature_flags import check_feature
+from app.models.incident import Incident
 from app.models.report import Report
 from app.schemas.report import ReportGenerateRequest
+from app.services.ai_config_service import get_ai_config
+from app.services.incident_service import get_incident
 from app.services.pdf_template_service import get_template
 from app.services.report_regen_service import next_version_number
 from app.services.storage.resolver import get_storage_backend
@@ -28,11 +31,18 @@ async def enqueue_report(
     org_id: str,
 ) -> Report:
     """Create a pending Report record and enqueue the Celery task."""
+    await get_incident(db, incident_id, org_id)
     if request.include_ai:
         if not check_feature("ai_summaries"):
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail="AI summaries require a premium license",
+            )
+        config = await get_ai_config(db, org_id)
+        if config is None or not config.is_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="AI is disabled. Enable it in Integrations → AI.",
             )
 
     if request.report_template_id:
@@ -77,8 +87,12 @@ async def list_reports(db: AsyncSession, incident_id: str) -> list[Report]:
     return list(result.scalars().all())
 
 
-async def get_report(db: AsyncSession, report_id: str) -> Report:
-    result = await db.execute(select(Report).where(Report.id == report_id))
+async def get_report(db: AsyncSession, report_id: str, org_id: str) -> Report:
+    result = await db.execute(
+        select(Report)
+        .join(Incident, Incident.id == Report.incident_id)
+        .where(Report.id == report_id, Incident.org_id == org_id)
+    )
     report = result.scalar_one_or_none()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")

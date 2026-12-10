@@ -3,7 +3,7 @@ AI endpoints - Phase 3.
 
 POST /incidents/{id}/ai/summary         → generate executive summary (premium)
 POST /incidents/{id}/ai/recommendations → generate recommendations (premium)
-GET  /ai/status                          → whether Local AI (Ollama) is enabled, for any user
+GET  /ai/status                          → whether AI is enabled, for any user
 """
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -21,11 +21,11 @@ async def _ai_enabled(db, org_id: str) -> bool:
     return bool(cfg and cfg.is_enabled)
 
 
-async def _require_ai_enabled(db, org_id: str) -> None:
+async def require_ai_enabled(db, org_id: str) -> None:
     if not await _ai_enabled(db, org_id):
         raise HTTPException(
             status_code=409,
-            detail="Local AI (Ollama) is disabled. Enable it in Integrations → Local AI.",
+            detail="AI is disabled. Enable it in Integrations → AI.",
         )
 
 
@@ -47,10 +47,10 @@ async def generate_summary(
 
     from app.services import incident_service
     await incident_service.get_incident(db, incident_id, str(current_user.org_id))
-    await _require_ai_enabled(db, str(current_user.org_id))
+    await require_ai_enabled(db, str(current_user.org_id))
 
     from app.workers.tasks import generate_ai_summary
-    task = generate_ai_summary.delay(incident_id)
+    task = generate_ai_summary.delay(incident_id, str(current_user.id))
     return {
         "data": {"task_id": task.id, "message": "AI summary generation queued"},
         "error": None,
@@ -68,10 +68,10 @@ async def generate_recommendations(
 
     from app.services import incident_service
     await incident_service.get_incident(db, incident_id, str(current_user.org_id))
-    await _require_ai_enabled(db, str(current_user.org_id))
+    await require_ai_enabled(db, str(current_user.org_id))
 
     from app.workers.tasks import generate_ai_recommendations
-    task = generate_ai_recommendations.delay(incident_id)
+    task = generate_ai_recommendations.delay(incident_id, str(current_user.id))
     return {
         "data": {"task_id": task.id, "message": "AI recommendations generation queued"},
         "error": None,

@@ -118,7 +118,7 @@ export const BLOCK_LIBRARY: {
   icon: IconType
   description: string
   premium?: boolean
-  /** Needs Local AI (Ollama); greyed out in the builder while AI is disabled. */
+  /** Needs AI; greyed out in the builder while AI is disabled. */
   requiresAi?: boolean
   defaultConfig: Partial<Omit<ReportBlock, 'id' | 'type'>>
 }[] = [

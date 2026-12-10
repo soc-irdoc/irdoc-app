@@ -29,12 +29,8 @@ x-backend-env: &backend-env
   WAIT_FOR_SERVICES_TIMEOUT: ${WAIT_FOR_SERVICES_TIMEOUT:-300}
   APP_NAME: ${APP_NAME:-IRDoc}
   LICENSE_KEY: ${LICENSE_KEY:-}
-  # Must name a real choice: the key is always injected, so `:-` would hand the
-  # backend an empty string and Settings' Literal rejects it at import time.
-  AI_BACKEND: ${AI_BACKEND:-anthropic}
-  AI_MODEL: ${AI_MODEL:-claude-sonnet-4-6}
-  # Only the backend matching AI_BACKEND needs a real value; the others stay
-  # empty and unused. These are plain strings (not Literal), so `:-` is safe.
+  # The AI provider and model are chosen in Integrations → AI (#207). A key set
+  # here is used for that provider when none was entered there.
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}

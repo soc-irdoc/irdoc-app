@@ -117,6 +117,7 @@ async def enrich_ioc(
 ):
     """Manually trigger re-enrichment for an IOC. Only queues Celery task if TI plugins are enabled."""
     from app.services.integration_service import get_enabled_plugins_for_org
+    await ioc_service.require_ioc_in_org(db, ioc_id, str(current_user.org_id))
     plugins = await get_enabled_plugins_for_org(str(current_user.org_id), "ti", db)
     if not plugins:
         return {"data": {"ioc_id": ioc_id, "enrichment_queued": False}, "meta": {}, "error": None}
@@ -137,8 +138,11 @@ async def ioc_ai_narrative(
     from app.core.feature_flags import check_feature
     if not check_feature("ai_summaries"):
         raise HTTPException(status_code=403, detail="AI narratives require premium plan")
+    from app.api.v1.ai import require_ai_enabled
     from app.workers.tasks import generate_ai_ioc_narrative
-    generate_ai_ioc_narrative.delay(ioc_id)
+    await ioc_service.require_ioc_in_org(db, ioc_id, str(current_user.org_id))
+    await require_ai_enabled(db, str(current_user.org_id))
+    generate_ai_ioc_narrative.delay(ioc_id, str(current_user.id))
     return {"data": {"ioc_id": ioc_id, "status": "narrative_queued"}, "meta": {}, "error": None}
 
 

@@ -104,6 +104,17 @@ async def get_ioc(db: AsyncSession, ioc_id: str, incident_id: str) -> IOC:
     return ioc
 
 
+async def require_ioc_in_org(db: AsyncSession, ioc_id: str, org_id: str) -> None:
+    """For endpoints that get an IOC without its incident."""
+    from app.models.incident import Incident
+
+    found = await db.execute(
+        select(IOC.id).join(Incident, Incident.id == IOC.incident_id).where(IOC.id == ioc_id, Incident.org_id == org_id)
+    )
+    if found.first() is None:
+        raise HTTPException(status_code=404, detail="IOC not found")
+
+
 async def update_ioc(db: AsyncSession, ioc: IOC, data: IOCUpdate) -> IOC:
     for key, value in data.model_dump(exclude_none=True).items():
         setattr(ioc, key, value)

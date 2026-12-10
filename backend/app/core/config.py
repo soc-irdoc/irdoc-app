@@ -63,9 +63,8 @@ class Settings(BaseSettings):
     WEBHOOK_RATE_LIMIT: int = 20
     WEBHOOK_MAX_PAYLOAD_BYTES: int = 65536
 
-    # AI (Phase 3)
-    AI_BACKEND: Literal["anthropic", "openai", "ollama"] = "anthropic"
-    AI_MODEL: str = "claude-sonnet-4-6"
+    # AI: the provider and model are chosen in Integrations → AI (#207). A key
+    # set here is used for that provider when none was entered there.
     ANTHROPIC_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     OLLAMA_BASE_URL: str = "http://ollama:11434"

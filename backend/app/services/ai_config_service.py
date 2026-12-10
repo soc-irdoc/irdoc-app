@@ -1,75 +1,53 @@
 """
-AI configuration service - get/upsert per-org Ollama config, test connectivity.
+AI configuration of an org: provider, model, key, and a connection test.
 """
-import logging
 import uuid
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_config import AiConfig
-
-logger = logging.getLogger(__name__)
+from app.services import ai_service
 
 
 async def get_ai_config(db: AsyncSession, org_id: str) -> AiConfig | None:
     result = await db.execute(
-        select(AiConfig).where(AiConfig.org_id == uuid.UUID(org_id))
+        select(AiConfig).where(AiConfig.org_id == uuid.UUID(str(org_id)))
     )
     return result.scalar_one_or_none()
 
 
-async def upsert_ai_config(db: AsyncSession, org_id: str, data: dict) -> AiConfig:
+async def get_or_create_ai_config(db: AsyncSession, org_id: str) -> AiConfig:
     config = await get_ai_config(db, org_id)
-
     if config is None:
-        config = AiConfig(org_id=uuid.UUID(org_id))
+        config = AiConfig(org_id=uuid.UUID(str(org_id)))
         db.add(config)
-
-    for key, value in data.items():
-        if hasattr(config, key):
-            setattr(config, key, value)
-
-    await db.commit()
-    await db.refresh(config)
+        await db.flush()
+        await db.refresh(config)
     return config
 
 
-async def test_ollama_connection(base_url: str, model_name: str) -> dict:
-    """
-    Verifies Ollama is reachable and the specified model is available.
-    Returns {"success": bool, "error": str | None, "available_models": list[str]}.
-    """
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.get(f"{base_url.rstrip('/')}/api/tags")
-            response.raise_for_status()
-    except httpx.ConnectError:
-        return {"success": False, "error": f"Cannot reach Ollama at {base_url}. Is it running?"}
-    except httpx.TimeoutException:
-        return {"success": False, "error": f"Connection to {base_url} timed out."}
-    except Exception as exc:
-        return {"success": False, "error": str(exc)}
-
-    data = response.json()
-    available = [m.get("name", "") for m in data.get("models", [])]
-
-    # Ollama model names may include tags like "llama3.2:latest"
-    model_found = any(
-        m == model_name or m.startswith(f"{model_name}:")
-        for m in available
+def saved_key_fits(config: AiConfig | None, provider: str, endpoint_url: str | None) -> bool:
+    """Whether the saved key may be used for this provider and address. Otherwise
+    a key could be sent to a service it wasn't entered for."""
+    return bool(
+        config and config.api_key_encrypted and config.provider == provider
+        and (provider != "foundry" or (config.endpoint_url or "") == (endpoint_url or ""))
     )
 
-    if not model_found:
-        pull_cmd = f"docker compose --profile ai exec ollama ollama pull {model_name}"
-        return {
-            "success": False,
-            "error": (
-                f"Model '{model_name}' not found on this Ollama instance. "
-                f"Pull it with: {pull_cmd}"
-            ),
-            "available_models": available,
-        }
 
+async def check_connection(provider: ai_service.AIProvider, model: str) -> dict:
+    """{"success", "error", "available_models"}. Without a model, only checks the
+    access and lists the models. With one, it also has to answer."""
+    available: list[str] = []
+    try:
+        available = await provider.list_models()
+        if isinstance(provider, ai_service.OllamaProvider):
+            # Names can have a tag, such as "llama3.2:latest"
+            if model and not any(m == model or m.startswith(f"{model}:") for m in available):
+                raise ai_service.AIError(f"Ollama does not have the model {model}. {provider.pull_hint()}")
+        elif model:
+            await provider.complete("This is a connection test.", "Answer with the word OK.")
+    except ai_service.AIError as exc:
+        return {"success": False, "error": str(exc), "available_models": available}
     return {"success": True, "error": None, "available_models": available}
