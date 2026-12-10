@@ -3,6 +3,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { useUIStore } from '@/stores/uiStore'
 
 let socket: Socket | null = null
+/** Incidents this page shows. Rooms are lost with a connection, so every new one joins them again. */
+const joined = new Set<string>()
 let disconnectTimer: ReturnType<typeof setTimeout> | null = null
 
 function clearDisconnectTimer() {
@@ -26,9 +28,13 @@ export function getSocket(): Socket {
     socket.on('connect', () => {
       clearDisconnectTimer()
       useUIStore.getState().setWsConnected(true)
+      joined.forEach((id) => socket?.emit('join:incident', { incident_id: id }))
     })
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
+      // The server closes connections whose access ended, e.g. after a password
+      // change. Socket.IO doesn't retry by itself then; the server decides again.
+      if (reason === 'io server disconnect' && useAuthStore.getState().accessToken) socket?.connect()
       // Only show the banner after 4 s - transient reconnects stay invisible
       disconnectTimer = setTimeout(() => {
         useUIStore.getState().setWsConnected(false)
@@ -60,32 +66,23 @@ export function getSocket(): Socket {
   return socket
 }
 
-export function joinIncident(incidentId: string) {
-  const user = useAuthStore.getState().user
-  const presenceUser = user
-    ? {
-        id: user.id,
-        full_name: user.full_name,
-        avatar_initials: user.full_name
-          .split(' ')
-          .map((p) => p[0])
-          .join('')
-          .slice(0, 2)
-          .toUpperCase(),
-      }
-    : null
+// The connection may stay open as long as the access token is valid
+useAuthStore.subscribe((state, previous) => {
+  if (!socket || !state.accessToken || state.accessToken === previous.accessToken) return
+  if (socket.connected) socket.emit('auth:refresh', { token: state.accessToken })
+  else socket.connect()
+})
 
+export function joinIncident(incidentId: string) {
+  joined.add(incidentId)
   const s = getSocket()
-  const emit = () => s.emit('join:incident', { incident_id: incidentId, user: presenceUser })
-  if (s.connected) {
-    emit()
-  } else {
-    s.once('connect', emit)
-  }
+  if (s.connected) s.emit('join:incident', { incident_id: incidentId })
 }
 
 export function leaveIncident(incidentId: string) {
-  getSocket().emit('leave:incident', { incident_id: incidentId })
+  joined.delete(incidentId)
+  const s = getSocket()
+  if (s.connected) s.emit('leave:incident', { incident_id: incidentId })
 }
 
 export function disconnectSocket() {

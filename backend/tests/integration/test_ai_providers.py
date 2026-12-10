@@ -318,6 +318,18 @@ async def test_ollama_in_the_own_network_is_fine(monkeypatch, address):
     ai_service.validate_ollama_url("http://ollama:11434")
 
 
+async def test_ollama_host_must_be_ascii():
+    """"fa\u00df" is "fass" for the resolver and "xn--fa-hia" for httpx."""
+    with pytest.raises(ValueError, match="plain letters"):
+        ai_service.validate_ollama_url("http://fa\u00df.example.com:11434")
+
+
+async def test_ollama_url_must_not_carry_credentials(save, network):
+    resp = await save("ollama", ollama_base_url="http://user:hunter2@ollama:11434")
+    assert resp.status_code == 422
+    assert "hunter2" not in resp.text
+
+
 @pytest.mark.parametrize("endpoint", [
     "https://corp-ai.openai.azure.com", "https://corp-ai.openai.azure.com/openai/v1/responses", "https://Corp-AI.openai.azure.com:443/?x=1",
 ])

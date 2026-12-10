@@ -95,8 +95,13 @@ def validate_ollama_url(url: str) -> None:
     if parsed.scheme not in ("http", "https"):
         raise ValueError("Ollama URL must use http or https scheme")
     host = (parsed.hostname or "").rstrip(".").lower()
-    if not host:
-        raise ValueError("Ollama URL must have a host")
+    # httpx and the resolver turn other characters into different names, so the
+    # address checked here would not be the one used
+    if not host or not host.isascii():
+        raise ValueError("Ollama URL must have a host name in plain letters")
+    if parsed.username is not None or parsed.password is not None:
+        # It would show up in messages, the log and the admin page
+        raise ValueError("The Ollama URL must not contain a user name or password")
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     try:
         infos = socket.getaddrinfo(host, port)
@@ -112,7 +117,7 @@ def validate_ollama_url(url: str) -> None:
             raise ValueError(f"The Ollama URL leads to an address that is not allowed ({ip})")
 
 
-_FOUNDRY_HOST = re.compile(r"[a-z0-9][a-z0-9-]*\.(openai|services\.ai|cognitiveservices)\.azure\.com")
+_FOUNDRY_DOMAINS = ("openai.azure.com", "services.ai.azure.com", "cognitiveservices.azure.com")
 
 
 def foundry_base_url(endpoint: str) -> str:
@@ -124,7 +129,9 @@ def foundry_base_url(endpoint: str) -> str:
     except ValueError:
         default_port = False
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not default_port or not _FOUNDRY_HOST.fullmatch(host):
+    resource, _, domain = host.partition(".")
+    is_microsoft = domain in _FOUNDRY_DOMAINS and resource.isascii() and resource.replace("-", "").isalnum()
+    if parsed.scheme != "https" or not default_port or not is_microsoft:
         raise ValueError(
             "Enter the endpoint from the Foundry portal, such as https://my-resource.openai.azure.com"
         )

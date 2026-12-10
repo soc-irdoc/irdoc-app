@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.permissions import require_permission
 from app.schemas.report import ReportGenerateRequest, ReportOut
-from app.services import report_service
+from app.services import incident_service, report_service
 from app.services.storage.resolver import get_storage_backend
 
 router = APIRouter(tags=["reports"])
@@ -45,6 +45,7 @@ async def list_reports(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("reports.read")),
 ):
+    await incident_service.get_incident(db, incident_id, str(current_user.org_id))
     reports = await report_service.list_reports(db, incident_id)
     return {
         "data": [ReportOut.model_validate(r) for r in reports],
@@ -59,7 +60,7 @@ async def get_report(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("reports.read")),
 ):
-    report = await report_service.get_report(db, report_id)
+    report = await report_service.get_report(db, report_id, str(current_user.org_id))
     return ReportOut.model_validate(report)
 
 
@@ -69,7 +70,7 @@ async def download_report(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("reports.read")),
 ):
-    report = await report_service.get_report(db, report_id)
+    report = await report_service.get_report(db, report_id, str(current_user.org_id))
     if report.status != "ready" or not report.storage_path:
         raise HTTPException(status_code=404, detail="Report not ready or file not found")
 
@@ -90,5 +91,5 @@ async def delete_report(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("reports.generate")),
 ):
-    report = await report_service.get_report(db, report_id)
+    report = await report_service.get_report(db, report_id, str(current_user.org_id))
     await report_service.delete_report(db, report)

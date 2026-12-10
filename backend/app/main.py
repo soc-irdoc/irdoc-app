@@ -44,17 +44,15 @@ async def lifespan(app: FastAPI):
         await conn.run_sync(lambda c: None)  # ping
 
     # Start Redis → Socket.io bridge
-    from app.sio import start_redis_subscriber
-    _ws_task = asyncio.create_task(start_redis_subscriber())
+    from app.sio import start_redis_subscriber, watch_connections
+    _ws_tasks = [asyncio.create_task(start_redis_subscriber()), asyncio.create_task(watch_connections())]
 
     yield
 
     # Shutdown
-    _ws_task.cancel()
-    try:
-        await _ws_task
-    except asyncio.CancelledError:
-        pass
+    for task in _ws_tasks:
+        task.cancel()
+    await asyncio.gather(*_ws_tasks, return_exceptions=True)
     await engine.dispose()
 
 
