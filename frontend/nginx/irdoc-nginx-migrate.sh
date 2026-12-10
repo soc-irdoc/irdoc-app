@@ -4,9 +4,8 @@
 # Usage: irdoc-nginx-migrate.sh /path/to/nginx.conf
 #
 # Shipped in the frontend image at /usr/local/bin/irdoc-nginx-migrate and run by
-# both upgrade paths (docker/upgrade.sh and the installer wizard) through
-# `docker compose run` with the install's docker/nginx/ directory mounted. It
-# comes from the image being upgraded *to*, so it always matches the snippet
+# docker/upgrade.sh through `docker compose run` with the install's
+# docker/nginx/local/ directory mounted. It comes from the image being upgraded *to*, so it always matches the snippet
 # that image ships.
 #
 # Before #57 the security headers (CSP etc.) were written into the host's

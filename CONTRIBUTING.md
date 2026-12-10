@@ -31,7 +31,7 @@ Open an issue on [GitHub Issues](https://github.com/soc-irdoc/irdoc-app/issues).
 A good bug report has:
 
 - The IRDoc version (shown at the bottom of the left navigation and in Settings)
-- How you run it (installer wizard, Docker Compose, behind a load balancer, and so on)
+- How you run it (install.sh, Docker Compose from source, behind a load balancer, and so on)
 - The steps to reproduce it
 - What you expected and what happened instead
 - Logs or screenshots, if they help
@@ -112,9 +112,9 @@ npm run lint
 npm test
 npm run build
 
-# Installer (only if you changed installer/)
-pip install -r installer/requirements.txt
-python -m pytest installer/tests
+# Install and upgrade scripts (only if you changed docker/)
+pip install -r docker/tests/requirements.txt
+python -m pytest docker/tests
 ```
 
 ### Database changes
@@ -145,7 +145,7 @@ CI fails if `requirements.lock.txt` is out of sync with `requirements.txt`. For 
 - Link the issue in the description, for example `Fixes #101`.
 - Explain what changed and how you tested it.
 - Add screenshots for UI changes, in both the dark and the light theme if the change is visual.
-- Make sure CI passes (backend, frontend and installer checks, CodeQL and secret scanning).
+- Make sure CI passes (backend, frontend and install script checks, CodeQL and secret scanning).
 - Never commit secrets, real incident data or `.env` files.
 
 A maintainer will review it. We may ask for changes. That is a normal part of the process, not a rejection. If a pull request is waiting for you and goes quiet for a long time, we may close it, and you can reopen it whenever you are ready.

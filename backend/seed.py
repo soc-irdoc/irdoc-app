@@ -3,7 +3,7 @@ Seed script - runs on first startup if DB is empty.
 Creates: 4 system incident templates, 3 system report templates.
 
 Does NOT create an org or admin user - that must only ever happen through
-the first-run setup flow (POST /auth/setup, driven by the installer wizard
+the first-run setup flow (POST /auth/setup, driven by docker/install.sh
 or the app's own setup screen), so there is never a known-default admin
 account listening on a fresh install.
 

@@ -23,7 +23,7 @@ ENV_EXAMPLE = REPO / ".env.example"
 # Matches a whole-value compose interpolation: ${NAME} or ${NAME:-default}
 VAR_RE = re.compile(r"^\$\{([A-Z_][A-Z0-9_]*)(?::-(.*))?\}$", re.DOTALL)
 
-# Vars the compose file gives no default for - the wizard always writes these,
+# Vars the compose file gives no default for - install.sh always writes these,
 # so a realistic "operator changed nothing else" run still has them set.
 OPERATOR_SUPPLIED = {
     "DATABASE_URL": "postgresql+asyncpg://irp:pw@irdoc-db/irp",

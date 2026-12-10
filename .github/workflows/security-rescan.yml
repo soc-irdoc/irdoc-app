@@ -58,7 +58,7 @@ jobs:
           ignore-unfixed: true
           exit-code: '0'
 
-      # Dependency lockfiles in the repo (backend, frontend, installer, CI
+      # Dependency lockfiles in the repo (backend, frontend, script tests, CI
       # tools). This overlaps with Dependabot alerts on purpose: it keeps
       # dependency findings next to everything else in Code scanning.
       - name: Scan dependency lockfiles (Trivy)

@@ -1,9 +1,7 @@
 """Checks GitHub Releases for a newer IRDoc version, with an in-memory cache.
 
-Mirrors the same unauthenticated call installer/wizard.py already makes on
-startup, so both surfaces behave identically: if the repo is private,
-offline, or has no releases yet, this silently returns None rather than
-raising.
+An unauthenticated call: if the repo is private, offline, or has no releases
+yet, this silently returns None rather than raising.
 """
 import time
 

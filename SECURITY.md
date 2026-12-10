@@ -21,7 +21,7 @@ IRDoc ships as a self-hosted application without long-term-support branches. Sec
 
 ## Scope
 
-This policy covers the IRDoc application itself (`backend/`, `frontend/`, `installer/`) and its first-party GitHub Actions workflows. Vulnerabilities in third-party dependencies should be reported upstream, though we're happy to help coordinate — automated dependency scanning (Dependabot, CodeQL, OpenSSF Scorecard) already tracks known CVEs in our dependency tree.
+This policy covers the IRDoc application itself (`backend/`, `frontend/`, `docker/`) and its first-party GitHub Actions workflows. Vulnerabilities in third-party dependencies should be reported upstream, though we're happy to help coordinate — automated dependency scanning (Dependabot, CodeQL, OpenSSF Scorecard) already tracks known CVEs in our dependency tree.
 
 ## Automated Scanning
 

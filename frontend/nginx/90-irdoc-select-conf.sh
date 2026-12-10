@@ -16,7 +16,7 @@
 # POSIX sh only: it runs under busybox in the nginx:alpine image.
 set -eu
 
-# Overridable for installer/tests/test_nginx_migrate.py only.
+# Overridable for docker/tests/test_nginx_migrate.py only.
 LOCAL=${IRDOC_NGINX_LOCAL:-/etc/nginx/irdoc-local/nginx.conf}
 DEFAULT=${IRDOC_NGINX_DEFAULT:-/etc/nginx/irdoc/default.conf}
 TARGET=${IRDOC_NGINX_TARGET:-/etc/nginx/conf.d/default.conf}
