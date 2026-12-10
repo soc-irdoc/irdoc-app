@@ -12,6 +12,7 @@ from app.models.incident import Incident, IncidentExternalRef  # noqa: F401
 from app.models.integration import OrgIntegration  # noqa: F401
 from app.models.ioc import IOC, IOCTimelineLink  # noqa: F401
 from app.models.ldap_config import LDAPConfig  # noqa: F401
+from app.models.mcp import McpClient, McpConnection, McpToken  # noqa: F401
 from app.models.organization import Organization  # noqa: F401
 from app.models.pdf_template import PdfTemplate  # noqa: F401
 from app.models.report import Report, SyncPolicy  # noqa: F401

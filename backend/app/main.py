@@ -47,7 +47,10 @@ async def lifespan(app: FastAPI):
     from app.sio import start_redis_subscriber, watch_connections
     _ws_tasks = [asyncio.create_task(start_redis_subscriber()), asyncio.create_task(watch_connections())]
 
-    yield
+    # The MCP server for AI assistants (#209)
+    from app.mcp_server.app import running
+    async with running(app):
+        yield
 
     # Shutdown
     for task in _ws_tasks:
@@ -195,6 +198,7 @@ from app.api.v1 import (  # noqa: E402
     ai_config,
     api_keys,
     assets,
+    assistants,
     attachments,
     audit,
     auth,
@@ -263,6 +267,11 @@ application.include_router(backup_remote.router, prefix=API_PREFIX)
 application.include_router(smtp.router, prefix=API_PREFIX)
 application.include_router(ai_config.router, prefix=API_PREFIX)
 application.include_router(version.router, prefix=API_PREFIX)
+application.include_router(assistants.router, prefix=API_PREFIX)
+
+from app.mcp_server import app as mcp_app  # noqa: E402
+
+mcp_app.install(application)
 
 # ── Combined ASGI app (Socket.io + FastAPI) ─────────────────────────────────
 import socketio as _sio_lib  # noqa: E402

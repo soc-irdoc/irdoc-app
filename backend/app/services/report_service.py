@@ -29,8 +29,11 @@ async def enqueue_report(
     request: ReportGenerateRequest,
     generated_by: str,
     org_id: str,
+    ai_text: str | None = None,
 ) -> Report:
-    """Create a pending Report record and enqueue the Celery task."""
+    """Create a pending Report record and enqueue the Celery task.
+
+    ai_text: a narrative an AI assistant already wrote (#209). No provider is asked."""
     await get_incident(db, incident_id, org_id)
     if request.include_ai:
         if not check_feature("ai_summaries"):
@@ -67,7 +70,8 @@ async def enqueue_report(
         destination=None,
         classification=request.classification,
         generated_by=generated_by,
-        is_ai_assisted=request.include_ai,
+        is_ai_assisted=request.include_ai or ai_text is not None,
+        ai_raw_content=ai_text,
         version_number=await next_version_number(db, incident_id, request.report_template_id),
         status="pending",
     )

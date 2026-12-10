@@ -7,6 +7,7 @@ import type { SSOTestResult } from '@/types/admin'
 import { SmtpSection } from '@/components/integrations/SmtpSection'
 import { AiSection } from '@/components/integrations/AiSection'
 import { LdapSection } from '@/components/integrations/LdapSection'
+import { McpSection } from '@/components/integrations/McpSection'
 import { RoleMappingsEditor } from '@/components/integrations/RoleMappingsEditor'
 import { mappingsToObject, mappingsToRows, sameMappings, type RoleMapping } from '@/components/integrations/roleMappings'
 import { useUIStore } from '@/stores/uiStore'
@@ -732,7 +733,10 @@ export function IntegrationsPage() {
       )}
 
       {(activeCategory === 'all' || activeCategory === 'ai') && (
-        <AiSection />
+        <>
+          <AiSection />
+          <McpSection />
+        </>
       )}
     </div>
   )

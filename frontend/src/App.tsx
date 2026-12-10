@@ -1,11 +1,13 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { cancelTokenTimers, refreshSession, scheduleTokenRefresh } from '@/lib/apiClient'
 import { startActivityTracking, stopActivityTracking } from '@/lib/activity'
 import { disconnectSocket } from '@/lib/websocket'
+import { APPROVAL_PATH, getPendingApproval } from '@/lib/pendingApproval'
 import { useThemeStore } from '@/stores/themeStore'
 import { ToastContainer } from '@/components/common/Toast'
+import { ConnectAssistantPage } from '@/pages/ConnectAssistantPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { IncidentListPage } from '@/pages/IncidentListPage'
 import { OverviewPage } from '@/pages/OverviewPage'
@@ -30,6 +32,7 @@ function ProtectedRoute({ children, isRestoring }: { children: React.ReactNode; 
 }
 
 export function App() {
+  const navigate = useNavigate()
   const { setAuth } = useAuthStore()
   const signedIn = useAuthStore((s) => s.user !== null)
   const accessToken = useAuthStore((s) => s.accessToken)
@@ -73,6 +76,12 @@ export function App() {
     return stopActivityTracking
   }, [signedIn])
 
+  // Back from Entra ID after signing in to approve an AI assistant: go on with that
+  // (#209). LoginPage does the same for the other ways to sign in.
+  useEffect(() => {
+    if (signedIn && getPendingApproval()) navigate(APPROVAL_PATH, { replace: true })
+  }, [signedIn, navigate])
+
   // Apply theme on mount
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -82,6 +91,7 @@ export function App() {
     <>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path={APPROVAL_PATH} element={<ConnectAssistantPage isRestoring={isRestoring} />} />
         <Route path="/" element={<Navigate to="/overview" replace />} />
         <Route
           path="/overview"

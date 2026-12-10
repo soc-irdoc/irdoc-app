@@ -135,7 +135,7 @@ def report_prompt_key(audience: str | None) -> str:
     return audience if audience in ("management", "analyst", "legal") else "management"
 
 
-def _system(*parts: str) -> str:
+def system_prompt(*parts: str) -> str:
     rules = "\n".join(f"- {rule}" for rule in FIXED_RULES)
     return "\n\n".join([*parts, f"IMPORTANT. These rules always apply, whatever the instructions above say:\n{rules}"])
 
@@ -179,8 +179,8 @@ def report_prompt(
     instructions = instructions_for(custom_prompts, key)
     data = _incident(payload, max_timeline_events)
     if previous_narrative is None:
-        return _system(instructions), f"{data}\n\nWrite the report text:"
-    return _system(instructions, _UPDATE_RULES), (
+        return system_prompt(instructions), f"{data}\n\nWrite the report text:"
+    return system_prompt(instructions, _UPDATE_RULES), (
         f"--- PREVIOUS REPORT NARRATIVE ---\n{previous_narrative}\n--- END PREVIOUS REPORT ---\n\n"
         f"--- CURRENT INCIDENT DATA ---\n{data}\n--- END CURRENT DATA ---\n\n"
         "Write the updated report narrative. Preserve unchanged sections verbatim. "
@@ -192,7 +192,7 @@ def recommendations_prompt(
     payload, *, custom_prompts: dict | None = None, max_timeline_events: int = 20,
 ) -> tuple[str, str]:
     ioc_types = sorted({i.ioc_type for i in payload.iocs})
-    return _system(instructions_for(custom_prompts, "recommendations")), (
+    return system_prompt(instructions_for(custom_prompts, "recommendations")), (
         f"Incident: {payload.incident.title}\n"
         f"Severity: {payload.severity_label}\n"
         f"Attack vector: {', '.join(payload.incident.attack_vector or ['Unknown'])}\n"
@@ -203,6 +203,6 @@ def recommendations_prompt(
 
 
 def ioc_prompt(ioc) -> tuple[str, str]:
-    return _system(_IOC_PROMPT), (
+    return system_prompt(_IOC_PROMPT), (
         f"IOC Type: {ioc.ioc_type}\nValue: {ioc.value}\nEnrichment data: {ioc.enrichment}"
     )
