@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useUIStore } from '@/stores/uiStore'
 import { getErrorMessage } from '@/lib/utils'
 import { Modal } from '@/components/common/Modal'
+import { LocalAdmins } from '@/components/admin/LocalAdmins'
 import { SignInMethodModal } from '@/components/admin/SignInMethodModal'
 import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { ROLE_LABELS, ROLE_COLORS } from '@/types/admin'
@@ -648,60 +649,7 @@ export function OrgSettingsPage() {
 
             {/* Local panel */}
             {authSource === 'local' && (
-              <div>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-                  Local user accounts are managed in the Team section above. A permanent local admin
-                  account is always retained as a break-glass account.
-                </p>
-                <div style={{
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                }}>
-                  <div style={{
-                    padding: '8px 16px',
-                    borderBottom: '1px solid var(--border)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}>
-                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }}>
-                      Break-glass admin
-                    </span>
-                    <span className="chip chip-muted">Always active</span>
-                  </div>
-                  <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: 'var(--text-secondary)',
-                      flexShrink: 0,
-                    }}>
-                      LA
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>local.admin</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Emergency access account · Not tied to SSO</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => addToast('Break-glass password rotation requires CLI access', 'info')}
-                    >
-                      Rotate password
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <LocalAdmins users={users} loading={usersLoading} />
             )}
 
             {/* Azure panel */}
