@@ -23,8 +23,20 @@ async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
 
 
 async def authenticate(db: AsyncSession, email: str, password: str) -> User:
-    user = await get_user_by_email(db, email)
-    if not user or not verify_password(password, user.password_hash):
+    """Check a password. Accounts of directory users, and names IRDoc doesn't
+    know, are checked by the LDAP directory if one is set up; every other
+    account only ever by its own IRDoc password."""
+    from app.services import ldap_service
+
+    user = await get_user_by_email(db, email.strip())
+    if user is None or user.auth_provider == "ldap":
+        user = await ldap_service.sign_in(db, email, password)
+        from_directory = True
+    else:
+        from_directory = False
+        if not verify_password(password, user.password_hash):
+            user = None
+    if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -33,7 +45,7 @@ async def authenticate(db: AsyncSession, email: str, password: str) -> User:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account deactivated")
 
     # Rehash if argon2id params have changed
-    if needs_rehash(user.password_hash):
+    if not from_directory and needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
 
     user.last_seen = datetime.now(UTC)
@@ -70,6 +82,11 @@ async def register_user(
 
 
 async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
+    if user.auth_provider == "ldap":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your password is managed by the company directory. Change it there.",
+        )
     if not verify_password(current, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

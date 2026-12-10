@@ -20,7 +20,7 @@ from app.schemas.auth import (
     UpdateProfileRequest,
     UserOut,
 )
-from app.services import audit_service, auth_service, session_service
+from app.services import audit_service, auth_service, ldap_service, session_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -29,9 +29,10 @@ PROFILE_SAFE_FIELDS = {"full_name", "timezone", "theme"}
 
 @router.get("/setup-status")
 async def setup_status(db: AsyncSession = Depends(get_db)):
-    """Check if first-run setup is needed."""
+    """Check if first-run setup is needed, and how people sign in."""
     done = await auth_service.setup_complete(db)
-    return {"data": {"setup_complete": done}}
+    ldap_enabled = await ldap_service.get_enabled_config(db) is not None
+    return {"data": {"setup_complete": done, "ldap_enabled": ldap_enabled}}
 
 
 @router.post("/setup", status_code=201)

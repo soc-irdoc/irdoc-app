@@ -47,6 +47,8 @@ export function getLoginErrorMessage(err: unknown): string {
   const status = err.response?.status
   const detail = err.response?.data?.detail
   if (status === 429) return 'Too many login attempts. Wait a minute and try again.'
+  // The company directory is down, not IRDoc
+  if (status === 503 && typeof detail === 'string') return detail
   if (!err.response || (status !== undefined && status >= 500)) {
     return 'Cannot reach the IRDoc server (it may still be starting). Try again in a moment.'
   }

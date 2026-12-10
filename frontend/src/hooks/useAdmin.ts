@@ -8,6 +8,9 @@ import type {
   SSOConfig,
   SSOConfigUpdate,
   SSOTestResult,
+  LDAPConfig,
+  LDAPConfigInput,
+  LDAPTestResult,
   AuditLogEntry,
 } from '@/types/admin'
 import type { ApiResponse } from '@/types/api'
@@ -67,6 +70,19 @@ export function useResetUserSSOLink() {
   return useMutation({
     mutationFn: async (userId: string) => {
       await apiClient.post(`/users/${userId}/sso/reset`)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['org-users'] })
+    },
+  })
+}
+
+/** How a user signs in from now on. "ldap" links them to the directory user with their email. */
+export function useChangeSignInMethod() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, method }: { id: string; method: OrgUser['auth_provider'] }) => {
+      await apiClient.put(`/users/${id}/sign-in-method`, { method })
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['org-users'] })
@@ -226,6 +242,41 @@ export function useTestSSOConnection() {
   return useMutation({
     mutationFn: async (payload: { tenant_id: string; client_id: string; client_secret: string }) => {
       const res = await apiClient.post<ApiResponse<SSOTestResult>>('/admin/sso/test', payload)
+      return res.data.data
+    },
+  })
+}
+
+// ── LDAP ───────────────────────────────────────────────────
+
+export function useLDAPConfig() {
+  return useQuery({
+    queryKey: ['ldap-config'],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiResponse<LDAPConfig | null>>('/admin/ldap')
+      return res.data.data
+    },
+  })
+}
+
+export function useUpdateLDAPConfig() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: LDAPConfigInput & { is_enabled: boolean }) => {
+      const res = await apiClient.put<ApiResponse<LDAPConfig>>('/admin/ldap', payload)
+      return res.data.data
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ldap-config'] })
+    },
+  })
+}
+
+/** Check the settings without saving, and what a user would get. */
+export function useTestLDAPConnection() {
+  return useMutation({
+    mutationFn: async (payload: LDAPConfigInput & { test_username: string }) => {
+      const res = await apiClient.post<ApiResponse<LDAPTestResult>>('/admin/ldap/test', payload)
       return res.data.data
     },
   })

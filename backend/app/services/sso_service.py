@@ -1,7 +1,7 @@
 """SSO/OIDC config management - reading and writing org SSO settings."""
-import base64
 import hashlib
 import hmac
+import logging
 import re
 import uuid as _uuid
 
@@ -10,36 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.sso_config import SSOConfig
+from app.services import secret_box
+
+logger = logging.getLogger(__name__)
 
 
-def _fernet():
-    """
-    Derive a Fernet key from SECRET_KEY using HKDF-SHA256 with a domain-specific
-    info label. HKDF ensures the derived key is uniformly distributed regardless
-    of the input key's format, and the label isolates it from other derived keys.
-    """
-    from cryptography.fernet import Fernet
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-
-    from app.core.config import settings
-
-    key_material = settings.SECRET_KEY.encode()
-    derived = HKDF(
-        algorithm=hashes.SHA256(),
-        length=32,
-        salt=None,
-        info=b"irdoc-sso-client-secret-v1",
-    ).derive(key_material)
-    return Fernet(base64.urlsafe_b64encode(derived))
+_SECRET_LABEL = b"irdoc-sso-client-secret-v1"
 
 
 def encrypt_client_secret(secret: str) -> str:
-    return _fernet().encrypt(secret.encode()).decode()
+    return secret_box.encrypt(secret, _SECRET_LABEL)
 
 
 def decrypt_client_secret(encrypted: str) -> str:
-    return _fernet().decrypt(encrypted.encode()).decode()
+    return secret_box.decrypt(encrypted, _SECRET_LABEL)
 
 
 async def get_sso_config(db: AsyncSession, org_id: str) -> SSOConfig | None:
@@ -327,12 +311,9 @@ async def provision_oidc_user(
     of truth for mapped users. Without a match, a new user gets "analyst" and an
     existing user keeps whatever role they have (e.g. one set by hand).
     """
-    import logging
     import secrets
 
-    from app.services import audit_service, auth_service
-
-    logger = logging.getLogger(__name__)
+    from app.services import auth_service
 
     user, _ = await find_oidc_user(db, external_id, email)
     if user is None:
@@ -349,21 +330,34 @@ async def provision_oidc_user(
             await link_identity(db, user, external_id)
         return user
 
+    update_full_name(user, full_name)
+    user.auth_provider = "oidc"
+    if external_id:
+        await link_identity(db, user, external_id)
+    if mapped_role:
+        await sync_role(db, org, user, mapped_role, via="sso")
+    return user
+
+
+def update_full_name(user, full_name: str) -> None:
     if full_name and user.full_name != full_name:
         user.full_name = full_name
         initials = "".join(p[0].upper() for p in full_name.split()[:2])
         user.avatar_initials = initials or full_name[:2].upper()
-    user.auth_provider = "oidc"
-    if external_id:
-        await link_identity(db, user, external_id)
 
-    if not mapped_role or user.role == mapped_role:
-        return user
 
-    # Only sync roles onto accounts in the org this SSO config belongs to
+async def sync_role(db: AsyncSession, org, user, mapped_role: str, *, via: str) -> None:
+    """Give `user` the role the identity provider says they have ("sso" or "ldap")."""
+    from app.services import audit_service
+
+    label = via.upper()
+    if user.role == mapped_role:
+        return
+
+    # Only sync roles onto accounts in the org this config belongs to
     if str(user.org_id) != str(org.id):
-        logger.warning("SSO role mapping skipped for %s: account belongs to another org", email)
-        return user
+        logger.warning("%s role mapping skipped for %s: account belongs to another org", label, user.email)
+        return
 
     # Same invariant as the manual role endpoint: never demote the last admin
     if user.role == "admin" and mapped_role != "admin":
@@ -380,23 +374,22 @@ async def provision_oidc_user(
         )).scalar() or 0
         if admin_count <= 1:
             logger.warning(
-                "SSO role mapping would demote %s, the last admin, to %s - keeping admin",
-                email, mapped_role,
+                "%s role mapping would demote %s, the last admin, to %s - keeping admin",
+                label, user.email, mapped_role,
             )
-            return user
+            return
 
     old_role = user.role
     user.role = mapped_role
-    logger.info("SSO role mapping changed %s from %s to %s", email, old_role, mapped_role)
+    logger.info("%s role mapping changed %s from %s to %s", label, user.email, old_role, mapped_role)
     await audit_service.log(
         db,
         org_id=str(user.org_id),
         user_id=str(user.id),
-        actor_label="SSO",
+        actor_label=label,
         action="user.role_changed",
         entity_type="user",
         entity_id=str(user.id),
-        entity_label=email,
-        diff={"old_role": old_role, "new_role": mapped_role, "via": "sso"},
+        entity_label=user.email,
+        diff={"old_role": old_role, "new_role": mapped_role, "via": via},
     )
-    return user

@@ -1,6 +1,8 @@
 """
 User management + invite endpoints.
 """
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,10 +15,18 @@ from app.schemas.admin import (
     InviteAccept,
     InviteCreate,
     InviteOut,
+    SignInMethodUpdate,
     UserOut,
     UserRoleUpdate,
 )
-from app.services import audit_service, email_service, invite_service, session_service
+from app.services import (
+    audit_service,
+    email_service,
+    invite_service,
+    ldap_service,
+    session_service,
+    sso_service,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -401,7 +411,6 @@ async def reset_user_mfa(
     db: AsyncSession = Depends(get_db),
 ):
     """Admin-only: clear MFA for a user so they re-enroll on next login."""
-    from uuid import UUID
     try:
         uid = UUID(user_id)
     except ValueError:
@@ -428,7 +437,6 @@ async def reset_user_sso_link(
 ):
     """Admin-only: forget which SSO identity a user is linked to, e.g. because
     their Entra account was recreated. Their next SSO sign-in links again."""
-    from uuid import UUID
     try:
         uid = UUID(user_id)
     except ValueError:
@@ -454,6 +462,59 @@ async def reset_user_sso_link(
     )
     await db.commit()
     return {"data": {"detail": "SSO link reset"}, "meta": {}, "error": None}
+
+
+@router.put("/{user_id}/sign-in-method")
+async def change_sign_in_method(
+    user_id: UUID,
+    data: SignInMethodUpdate,
+    request: Request,
+    current_user: User = Depends(require_permission("users.manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin-only: how an existing user signs in from now on.
+
+    - ldap: with the directory account that has their email. Also links them
+      again after that account was recreated.
+    - oidc: their next Entra sign-in is linked without asking for the password.
+    - local: with the IRDoc password they had before.
+
+    TOTP stays as it is. Not for oneself: a mistake could lock the last admin out.
+    """
+    target = await db.get(User, user_id)
+    if not target or target.org_id != current_user.org_id:
+        raise HTTPException(status_code=404, detail="User not found")
+    if target.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Ask another admin to change how you sign in")
+    if data.method == target.auth_provider and data.method != "ldap":
+        raise HTTPException(status_code=409, detail="The user already signs in this way")
+
+    old_method = target.auth_provider
+    if data.method == "ldap":
+        await ldap_service.link_existing_user(db, target)
+    else:
+        if data.method == "oidc":
+            sso = await sso_service.get_sso_config(db, str(current_user.org_id))
+            if sso is None or not sso.is_enabled:
+                raise HTTPException(status_code=409, detail="SSO is not enabled")
+        target.auth_provider = data.method
+        target.external_id = None
+    session_service.revoke_all_sessions(target)
+    await audit_service.log(
+        db,
+        org_id=str(current_user.org_id),
+        user_id=str(current_user.id),
+        actor_label=current_user.email,
+        action="user.sign_in_method_changed",
+        entity_type="user",
+        entity_id=str(target.id),
+        entity_label=target.email,
+        diff={"old_method": old_method, "new_method": data.method},
+        request=request,
+        risk_level="high",
+    )
+    await db.commit()
+    return {"data": UserOut.model_validate(target), "error": None}
 
 
 @router.delete("/invites/{invite_id}", status_code=204)

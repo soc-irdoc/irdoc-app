@@ -26,7 +26,7 @@ export function LoginPage() {
       : reason === 'session_expired'
         ? 'Your session expired. Please log in again.'
         : searchParams.get('sso_error') === 'identity_mismatch'
-          ? 'This IRDoc account is linked to a different Entra ID user. Ask an admin to reset the SSO link.'
+          ? 'The IRDoc account with your email is linked to a different sign-in. Ask an admin to check it in Org Settings.'
           : '',
   )
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null)
@@ -35,6 +35,7 @@ export function LoginPage() {
 
   // Check if first-run setup is needed
   const [needsSetup, setNeedsSetup] = useState(false)
+  const [ldapEnabled, setLdapEnabled] = useState(false)
   const [setupName, setSetupName] = useState('')
   const [setupEmail, setSetupEmail] = useState('admin@localhost')
   const [setupPw, setSetupPw] = useState('')
@@ -58,9 +59,10 @@ export function LoginPage() {
   }, [user, navigate])
 
   useEffect(() => {
-    apiClient.get<{ data: { setup_complete: boolean } }>('/auth/setup-status')
+    apiClient.get<{ data: { setup_complete: boolean; ldap_enabled?: boolean } }>('/auth/setup-status')
       .then((res) => {
         if (!res.data.data.setup_complete) setNeedsSetup(true)
+        setLdapEnabled(res.data.data.ldap_enabled ?? false)
       })
       .catch(() => {})
   }, [])
@@ -221,12 +223,14 @@ export function LoginPage() {
                 Sign in to your workspace
               </h2>
               <div>
-                <label htmlFor="login-email" className="field-label">Email</label>
+                <label htmlFor="login-email" className="field-label">
+                  {ldapEnabled ? 'Email or username' : 'Email'}
+                </label>
                 <input
                   id="login-email"
-                  type="email"
+                  type={ldapEnabled ? 'text' : 'email'}
                   className="form-input"
-                  placeholder="you@example.com"
+                  placeholder={ldapEnabled ? undefined : 'you@example.com'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="username"

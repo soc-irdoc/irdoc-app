@@ -5,7 +5,7 @@ export interface OrgUser {
   role: 'admin' | 'senior_analyst' | 'analyst' | 'viewer'
   is_active: boolean
   mfa_enabled: boolean
-  auth_provider: 'local' | 'oidc'
+  auth_provider: 'local' | 'oidc' | 'ldap'
   /** Tied to one Entra identity; other identities with the same email are refused. */
   sso_linked: boolean
   created_at: string
@@ -70,6 +70,44 @@ export interface SSOTestResult {
   step: 'tenant' | 'credentials' | 'network' | 'done'
   message: string
   redirect_uri: string
+}
+
+export interface LDAPSettings {
+  preset: 'ad' | 'openldap'
+  /** Tried in order */
+  servers: string[]
+  security: 'ldaps' | 'starttls' | 'none'
+  ca_certificate: string | null
+  bind_dn: string
+  base_dn: string
+  group_base_dn: string | null
+  user_filter: string
+  email_attribute: string
+  name_attribute: string
+  id_attribute: string
+  /** Group DN → role */
+  role_mappings: Record<string, string>
+  /** For directory users in no mapped group; null = they can't sign in */
+  default_role: string | null
+}
+
+// The service account's password is never returned by the API
+export interface LDAPConfig extends LDAPSettings {
+  id: string
+  is_enabled: boolean
+}
+
+export interface LDAPConfigInput extends LDAPSettings {
+  /** null keeps the saved one */
+  bind_password: string | null
+  accept_unencrypted: boolean
+}
+
+export interface LDAPTestResult {
+  ok: boolean
+  step: 'network' | 'certificate' | 'credentials' | 'search' | 'user' | 'done'
+  message: string
+  user: { dn: string; email: string; full_name: string; groups: string[]; role: string | null } | null
 }
 
 export interface AuditLogEntry {

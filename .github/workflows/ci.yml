@@ -126,7 +126,12 @@ jobs:
           STORAGE_PATH: /tmp/irp_test_storage
           BASE_URL: http://localhost:3000
           EMAIL_BACKEND: console
-        run: cd backend && pytest --cov=app --cov-report=xml --cov-report=term-missing -v
+        # OpenLDAP and Samba AD for the LDAP tests, which are skipped without
+        # them. The assignment on its own line fails the step if they don't start.
+        run: |
+          directories=$(bash backend/tests/ldap/start.sh)
+          eval "$directories"
+          cd backend && pytest --cov=app --cov-report=xml --cov-report=term-missing -v
 
       - name: Upload coverage
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
@@ -208,7 +213,7 @@ jobs:
         run: pip install --require-hashes -r docker/tests/requirements.lock.txt
 
       - name: ShellCheck
-        run: shellcheck -S warning docker/*.sh
+        run: shellcheck -S warning docker/*.sh backend/tests/ldap/*.sh
 
       - name: Run tests
         run: python -m pytest docker/tests -v
