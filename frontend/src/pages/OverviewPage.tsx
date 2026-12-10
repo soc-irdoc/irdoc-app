@@ -336,20 +336,27 @@ function AttackVectorsTile({ data }: { data: DashboardStats }) {
   )
 }
 
-function OrgHealthTile({ data }: { data: DashboardStats }) {
+export function OrgHealthTile({ data }: { data: DashboardStats }) {
   const health = data.org_health
   if (!health) return null
-  const mfaPct = health.active_users > 0 ? Math.round((health.mfa_enabled_count / health.active_users) * 100) : 0
+  // SSO users are not in this total: their identity provider handles MFA
+  const eligible = health.mfa_eligible_users
+  const mfaPct = eligible > 0 ? Math.round((health.mfa_enabled_count / eligible) * 100) : 0
   const mfaColor = mfaPct < 80 ? 'var(--yellow)' : 'var(--green)'
 
   return (
     <Tile title="Org health">
       <div>
         <StatRow label="Active users" value={String(health.active_users)} />
-        <StatRow label="MFA enabled" value={`${health.mfa_enabled_count} / ${health.active_users}`} color={mfaColor} />
-        <div style={{ margin: '4px 0 8px' }}>
-          <ProgressBar value={mfaPct} color={mfaColor} />
-        </div>
+        {eligible > 0 && (
+          <>
+            <StatRow label="MFA enabled" value={`${health.mfa_enabled_count} / ${eligible}`} color={mfaColor} />
+            <div style={{ margin: '4px 0 8px' }}>
+              <ProgressBar value={mfaPct} color={mfaColor} />
+            </div>
+          </>
+        )}
+        {health.sso_users > 0 && <StatRow label="MFA via SSO" value={String(health.sso_users)} />}
         <StatRow label="Pending invites" value={String(health.pending_invites)} />
         <StatRow label="Integrations" value={`${health.active_integrations} / ${health.total_integrations}`} />
       </div>

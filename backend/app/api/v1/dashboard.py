@@ -235,12 +235,25 @@ async def get_dashboard_stats(
             .where(User.org_id == current_user.org_id, User.is_active.is_(True))
         )).scalar_one()
 
+        # The identity provider handles MFA for SSO users, so the MFA total
+        # covers only the users IRDoc itself asks for a second factor.
+        sso_users: int = (await db.execute(
+            select(func.count())
+            .select_from(User)
+            .where(
+                User.org_id == current_user.org_id,
+                User.is_active.is_(True),
+                User.auth_provider == "oidc",
+            )
+        )).scalar_one()
+
         mfa_count: int = (await db.execute(
             select(func.count())
             .select_from(User)
             .where(
                 User.org_id == current_user.org_id,
                 User.is_active.is_(True),
+                User.auth_provider != "oidc",
                 User.mfa_enabled.is_(True),
             )
         )).scalar_one()
@@ -286,6 +299,8 @@ async def get_dashboard_stats(
         result["org_health"] = {
             "active_users": active_users,
             "mfa_enabled_count": mfa_count,
+            "mfa_eligible_users": active_users - sso_users,
+            "sso_users": sso_users,
             "pending_invites": pending_invites,
             "total_integrations": total_integrations,
             "active_integrations": active_integrations,

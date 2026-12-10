@@ -48,6 +48,9 @@ export interface DashboardStats {
   org_health?: {
     active_users: number
     mfa_enabled_count: number
+    /** Active users IRDoc manages MFA for (everyone except SSO users). */
+    mfa_eligible_users: number
+    sso_users: number
     pending_invites: number
     total_integrations: number
     active_integrations: number
