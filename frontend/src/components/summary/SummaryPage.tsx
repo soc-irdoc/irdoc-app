@@ -12,7 +12,7 @@ import {
   STATUS_COLORS, STATUS_LABELS,
   type UpdateIncidentPayload,
 } from '@/types/incident'
-import { formatDateTime, formatRelative } from '@/lib/utils'
+import { formatDateTime, formatRelative, getErrorMessage } from '@/lib/utils'
 import apiClient from '@/lib/apiClient'
 import { getSocket } from '@/lib/websocket'
 import { FaRobot } from 'react-icons/fa6'
@@ -240,20 +240,24 @@ function AISection({ incidentId, label, content, endpoint, wsEvent, disabled = f
 
   useEffect(() => {
     const socket = getSocket()
+    const failedEvent = wsEvent.replace('_ready', '_failed')
     const handler = () => qc.invalidateQueries({ queryKey: ['incident', incidentId] })
+    const failed = (data: { message: string }) => addToast(`${label}: ${data.message}`, 'error')
     socket.on(wsEvent, handler)
+    socket.on(failedEvent, failed)
     return () => {
       socket.off(wsEvent, handler)
+      socket.off(failedEvent, failed)
     }
-  }, [incidentId, qc, wsEvent])
+  }, [incidentId, qc, wsEvent, label, addToast])
 
   async function handleGenerate() {
     setGenerating(true)
     try {
       await apiClient.post(endpoint)
       addToast(`${label} generation started`, 'success')
-    } catch {
-      addToast(`Failed to start ${label.toLowerCase()} generation`, 'error')
+    } catch (err) {
+      addToast(getErrorMessage(err, `Failed to start ${label} generation`), 'error')
     } finally {
       setGenerating(false)
     }

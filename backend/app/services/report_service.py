@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.feature_flags import check_feature
 from app.models.report import Report
 from app.schemas.report import ReportGenerateRequest
+from app.services.ai_config_service import get_ai_config
 from app.services.pdf_template_service import get_template
 from app.services.report_regen_service import next_version_number
 from app.services.storage.resolver import get_storage_backend
@@ -33,6 +34,12 @@ async def enqueue_report(
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail="AI summaries require a premium license",
+            )
+        config = await get_ai_config(db, org_id)
+        if config is None or not config.is_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="AI is disabled. Enable it in Integrations → AI.",
             )
 
     if request.report_template_id:

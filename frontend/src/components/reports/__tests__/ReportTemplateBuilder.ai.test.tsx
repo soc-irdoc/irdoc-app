@@ -8,7 +8,7 @@ vi.mock('@/hooks/useAiConfig', async (orig) => ({
   useAiStatus: () => aiState,
 }))
 
-describe('ReportTemplateBuilder with Local AI disabled (#68)', () => {
+describe('ReportTemplateBuilder with AI disabled (#68)', () => {
   it('keeps the AI block visible but disabled', () => {
     const onChange = vi.fn()
     render(<ReportTemplateBuilder blocks={[]} onChange={onChange} />)
@@ -22,7 +22,7 @@ describe('ReportTemplateBuilder with Local AI disabled (#68)', () => {
 
   it('marks an already-placed AI block as disabled', () => {
     render(<ReportTemplateBuilder blocks={[{ id: 'a', type: 'ai_strategy' }]} onChange={vi.fn()} />)
-    expect(screen.getByText(/Local AI \(Ollama\) is disabled/)).toBeInTheDocument()
+    expect(screen.getByText(/AI is disabled/)).toBeInTheDocument()
   })
 
   it('enables the AI block when AI is on', () => {

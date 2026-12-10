@@ -6,6 +6,8 @@ import { getErrorMessage } from '@/lib/utils'
 import { useUIStore } from '@/stores/uiStore'
 import type { LDAPConfig, LDAPSettings, LDAPTestResult } from '@/types/admin'
 import { RoleMappingsEditor, RoleOptions } from './RoleMappingsEditor'
+import { Field, SubCard } from './SettingsCard'
+import { columnsStyle, hintStyle } from './settingsCardStyles'
 import { mappingsToObject, mappingsToRows, sameMappings, type RoleMapping } from './roleMappings'
 
 type Preset = LDAPSettings['preset']
@@ -87,37 +89,6 @@ const connectionKey = (form: Form, password: string) => JSON.stringify([{ ...for
  *  same target; the backend checks this too. */
 const targetKey = (form: Form) =>
   JSON.stringify([serverList(form).sort(), form.security, form.ca_certificate.trim(), form.bind_dn.trim()])
-
-const hintStyle: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5 }
-const columnsStyle: React.CSSProperties = {
-  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12,
-}
-
-function Field({ id, label, help, children }: {
-  id: string
-  label: string
-  help?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      <label htmlFor={id} className="field-label">{label}</label>
-      {children}
-      {help && <p style={hintStyle}>{help}</p>}
-    </div>
-  )
-}
-
-function SubCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
-      <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-        {title}
-      </div>
-      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>{children}</div>
-    </div>
-  )
-}
 
 /** The user a test looked up: their groups, ready to be mapped, and their role. */
 function TestUser({ user, mappings, onMap }: {

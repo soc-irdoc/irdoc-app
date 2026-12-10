@@ -1,65 +1,60 @@
-"""
-Provider-agnostic AI service.
+"""The AI providers an org can choose from (#207): Claude, OpenAI, Microsoft
+Foundry and Ollama.
 
-Supports Anthropic (claude-sonnet-4-6), OpenAI, and Ollama (air-gapped local).
-
-For Ollama (the only supported provider in this platform):
-  - Provider reads config from the DB-backed AiConfig (base URL, model name).
-  - get_ai_provider(ai_config) accepts an AiConfig ORM object.
-  - Falls back to env-based config if no AiConfig is passed.
-
-Usage:
-    provider = get_ai_provider(ai_config)
-    text = await provider.complete(system="...", user="...", max_tokens=800)
+Features don't use this module directly. They call ai_generation_service, which
+uses the provider the org's admin selected and no other.
 """
 from __future__ import annotations
 
 import ipaddress
 import logging
+import re
 import socket
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
-from urllib.parse import urlparse
+from typing import Protocol
+from urllib.parse import urlsplit
 
 from app.core.config import settings
-
-if TYPE_CHECKING:
-    from app.models.ai_config import AiConfig
+from app.models.ai_config import AiConfig
+from app.services import secret_box
 
 logger = logging.getLogger(__name__)
 
+PROVIDER_LABELS = {
+    "anthropic": "Claude (Anthropic)",
+    "openai": "OpenAI",
+    "foundry": "Microsoft Foundry",
+    "ollama": "Ollama",
+}
 
-def validate_ollama_url(url: str) -> None:
-    """Validate Ollama base URL to prevent SSRF.
+# Includes what the model thinks before it answers, so far more than the text.
+# How long the text gets is up to the prompt.
+MAX_OUTPUT_TOKENS = 16_000
+# Local models are slow, and this also sizes the memory they need
+OLLAMA_MAX_OUTPUT_TOKENS = 4_000
 
-    Blocks loopback, private, link-local, multicast, and unspecified addresses
-    by resolving the hostname to IPs and checking each one.
-    """
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise ValueError("Ollama URL must use http or https scheme")
-    host = (parsed.hostname or "").rstrip(".").lower()
-    if not host:
-        raise ValueError("Ollama URL must have a host")
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    try:
-        infos = socket.getaddrinfo(host, port)
-    except socket.gaierror:
-        raise ValueError("Ollama host does not resolve")
-    for _fam, _type, _proto, _canon, sockaddr in infos:
-        ip = ipaddress.ip_address(sockaddr[0])
-        if (
-            ip.is_loopback
-            or ip.is_private
-            or ip.is_link_local
-            or ip.is_multicast
-            or ip.is_unspecified
-            or ip.is_reserved
-        ):
-            raise ValueError(
-                f"Ollama URL resolves to a disallowed address ({ip}). "
-                "Only publicly routable addresses are permitted."
-            )
+# Two attempts stay below the 300 s limit of the Celery tasks
+_REQUEST_TIMEOUT = 130.0
+_MAX_RETRIES = 1
+_OLLAMA_TIMEOUT = 280.0
 
+_SECRET_LABEL = b"irdoc-ai-api-key-v1"
+
+
+class AIError(Exception):
+    """AI text could not be generated. The message is shown to users."""
+
+    def __init__(self, message: str, *, temporary: bool = False):
+        super().__init__(message)
+        self.temporary = temporary  # trying again later may help
+
+
+class AIProvider(Protocol):
+    async def complete(self, system: str, user: str) -> str: ...
+
+    async def list_models(self) -> list[str]: ...
+
+
+# ─── House style ─────────────────────────────────────────────────────────────
 
 # Applied to every provider call: IRDoc text uses a plain hyphen, never em/en dashes.
 _DASH_RULE = "Use a plain hyphen (-) for dashes. Never use em dashes or en dashes."
@@ -72,257 +67,312 @@ def with_style_rules(system: str) -> str:
 
 def normalize_dashes(text: str) -> str:
     """Replace em and en dashes in model output with a plain hyphen."""
-    return text.replace("\u2014", "-").replace("\u2013", "-")
+    return text.replace("—", "-").replace("–", "-")
 
 
-@runtime_checkable
-class AIProvider(Protocol):
-    async def complete(self, system: str, user: str, max_tokens: int = 400) -> str: ...
+def _finished(text: str | None) -> str:
+    text = normalize_dashes(text or "").strip()
+    if not text:
+        raise AIError("The AI returned an empty answer. Try again.", temporary=True)
+    return text
+
+
+_CUT_OFF = "The AI's answer was too long and was cut off, so it was not saved. Ask for a shorter text in the prompt."
+_DECLINED = "The AI provider declined to write about this incident. Try another model or provider."
+
+
+# ─── Addresses ───────────────────────────────────────────────────────────────
+
+# Cloud metadata services outside the link-local range
+_METADATA_ADDRESSES = {ipaddress.ip_address(a) for a in ("fd00:ec2::254", "100.100.100.200", "168.63.129.16")}
+
+
+def validate_ollama_url(url: str) -> None:
+    """Refuse addresses an Ollama server can't have but an attacker might want
+    (SSRF): IRDoc's own loopback and cloud metadata services. Private addresses
+    are fine, that is where Ollama normally runs. Raises ValueError."""
+    parsed = urlsplit(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Ollama URL must use http or https scheme")
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if not host:
+        raise ValueError("Ollama URL must have a host")
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port)
+    except (socket.gaierror, UnicodeError):
+        raise ValueError(f"The Ollama host {host} was not found. Is Ollama running?")
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if (
+            ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
+            or ip in _METADATA_ADDRESSES
+        ):
+            raise ValueError(f"The Ollama URL leads to an address that is not allowed ({ip})")
+
+
+_FOUNDRY_HOST = re.compile(r"[a-z0-9][a-z0-9-]*\.(openai|services\.ai|cognitiveservices)\.azure\.com")
+
+
+def foundry_base_url(endpoint: str) -> str:
+    """The API address for an endpoint copied from the Foundry portal, whatever
+    path it was copied with. Raises ValueError for anything but Microsoft."""
+    parsed = urlsplit(endpoint.strip())
+    try:
+        default_port = parsed.port in (None, 443)
+    except ValueError:
+        default_port = False
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not default_port or not _FOUNDRY_HOST.fullmatch(host):
+        raise ValueError(
+            "Enter the endpoint from the Foundry portal, such as https://my-resource.openai.azure.com"
+        )
+    return f"https://{host}/openai/v1/"
+
+
+# ─── Providers ───────────────────────────────────────────────────────────────
+
+def _api_error(label: str, exc: Exception) -> AIError:
+    """Both SDKs have the same error classes. Their own messages can contain
+    parts of the key or the prompt, so they only go to the log."""
+    status = getattr(exc, "status_code", None)
+    logger.warning("%s: %s (status %s)", label, type(exc).__name__, status)
+    if status == 401:
+        return AIError(f"{label} refused the API key.")
+    if status == 403:
+        return AIError(f"The API key has no access to this model at {label}.")
+    if status == 404:
+        return AIError(f"{label} does not know this model. Check its name.")
+    if status == 429:
+        return AIError(f"{label} refused the request: too many requests, or no credit left.", temporary=True)
+    if status is not None and status < 500:
+        return AIError(f"{label} did not accept the request (error {status}). Check the model.")
+    if status is not None:
+        return AIError(f"{label} has a problem right now (error {status}). Try again later.", temporary=True)
+    return AIError(f"{label} can't be reached. Check the connection to the internet.", temporary=True)
+
+
+# Current Claude models can decline security topics. These can hand such a
+# request to another Claude model, which Anthropic picks.
+_CLAUDE_WITH_FALLBACK = (
+    "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-fable-5",
+)
 
 
 class AnthropicProvider:
-    """Uses claude-sonnet-4-6 by default. Respects AI_MODEL env var."""
+    label = PROVIDER_LABELS["anthropic"]
 
-    async def complete(self, system: str, user: str, max_tokens: int = 400) -> str:
+    def __init__(self, api_key: str, model: str):
+        self.api_key, self.model = api_key, model
+
+    def _client(self):
         import anthropic
 
-        client = anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=120.0)
-        response = await client.messages.create(
-            model=settings.AI_MODEL,
-            max_tokens=max_tokens,
-            system=with_style_rules(system),
-            messages=[{"role": "user", "content": user}],
+        # The address is fixed: the environment must not redirect incident data
+        return anthropic.AsyncAnthropic(
+            api_key=self.api_key, base_url="https://api.anthropic.com", timeout=_REQUEST_TIMEOUT,
+            max_retries=_MAX_RETRIES,
         )
-        return normalize_dashes(response.content[0].text)
+
+    async def complete(self, system: str, user: str) -> str:
+        import anthropic
+
+        request = {
+            "model": self.model,
+            "max_tokens": MAX_OUTPUT_TOKENS,
+            "system": with_style_rules(system),
+            "messages": [{"role": "user", "content": user}],
+        }
+        try:
+            async with self._client() as client:
+                if self.model in _CLAUDE_WITH_FALLBACK:
+                    response = await client.beta.messages.create(
+                        **request, fallbacks="default", betas=["server-side-fallback-2026-07-01"],
+                    )
+                else:
+                    response = await client.messages.create(**request)
+        except anthropic.APIError as exc:
+            raise _api_error(self.label, exc) from exc
+        if response.stop_reason == "refusal":
+            raise AIError(_DECLINED)
+        if response.stop_reason == "max_tokens":
+            raise AIError(_CUT_OFF)
+        return _finished("".join(block.text for block in response.content if block.type == "text"))
+
+    async def list_models(self) -> list[str]:
+        import anthropic
+
+        try:
+            async with self._client() as client:
+                return [model.id async for model in client.models.list(limit=100)]
+        except anthropic.APIError as exc:
+            raise _api_error(self.label, exc) from exc
+
+
+# The list also has models for speech, images, embeddings and so on
+_OPENAI_TEXT_MODEL = re.compile(r"(gpt-|o\d|chatgpt-)")
+_OPENAI_OTHER_MODEL = re.compile(r"audio|realtime|image|tts|transcribe|search|instruct|codex|live")
 
 
 class OpenAIProvider:
-    async def complete(self, system: str, user: str, max_tokens: int = 400) -> str:
-        from openai import AsyncOpenAI
+    """OpenAI, and Microsoft Foundry, which has the same API at another address."""
 
-        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, timeout=120.0)
-        response = await client.chat.completions.create(
-            model=settings.AI_MODEL,
-            max_tokens=max_tokens,
-            messages=[
-                {"role": "system", "content": with_style_rules(system)},
-                {"role": "user", "content": user},
-            ],
+    def __init__(self, api_key: str, model: str, base_url: str | None = None):
+        self.label = PROVIDER_LABELS["foundry" if base_url else "openai"]
+        self.api_key, self.model, self.base_url = api_key, model, base_url
+
+    def _client(self):
+        import openai
+
+        return openai.AsyncOpenAI(
+            api_key=self.api_key, base_url=self.base_url or "https://api.openai.com/v1", timeout=_REQUEST_TIMEOUT,
+            max_retries=_MAX_RETRIES,
         )
-        return normalize_dashes(response.choices[0].message.content or "")
+
+    async def complete(self, system: str, user: str) -> str:
+        import openai
+
+        try:
+            async with self._client() as client:
+                response = await client.responses.create(
+                    model=self.model,
+                    instructions=with_style_rules(system),
+                    input=user,
+                    max_output_tokens=MAX_OUTPUT_TOKENS,
+                    store=False,  # otherwise incident data is kept to be read back later
+                )
+        except openai.APIError as exc:
+            raise _api_error(self.label, exc) from exc
+        if response.status == "incomplete":
+            reason = response.incomplete_details.reason if response.incomplete_details else None
+            raise AIError(_DECLINED if reason == "content_filter" else _CUT_OFF)
+        if response.status == "failed":
+            raise AIError(f"{self.label} could not finish the text. Try again.", temporary=True)
+        parts = [part for item in response.output if item.type == "message" for part in item.content]
+        if any(part.type == "refusal" for part in parts):
+            raise AIError(_DECLINED)
+        return _finished(response.output_text)
+
+    async def list_models(self) -> list[str]:
+        """Empty for Foundry: it lists what could be deployed, not what is."""
+        import openai
+
+        if self.base_url:
+            return []
+        try:
+            async with self._client() as client:
+                names = [model.id async for model in client.models.list()]
+        except openai.APIError as exc:
+            raise _api_error(self.label, exc) from exc
+        return sorted(
+            (n for n in names if _OPENAI_TEXT_MODEL.match(n) and not _OPENAI_OTHER_MODEL.search(n)), reverse=True,
+        )
 
 
 class OllamaProvider:
-    """Local LLM for air-gapped deployments (llama3, mistral, qwen, etc.).
+    """Local models for networks without internet access (llama, mistral, qwen...)."""
 
-    Configured from DB (AiConfig) when available; falls back to env vars.
-    """
+    label = PROVIDER_LABELS["ollama"]
 
-    def __init__(self, base_url: str | None = None, model: str | None = None):
-        self.base_url = (base_url or settings.OLLAMA_BASE_URL).rstrip("/")
-        self.model = model or settings.AI_MODEL
+    def __init__(self, base_url: str, model: str):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
 
-    async def complete(self, system: str, user: str, max_tokens: int = 800) -> str:
+    async def _request(self, method: str, path: str, timeout: float, **kwargs) -> dict:
+        import asyncio
+
         import httpx
 
-        payload = {
+        try:
+            await asyncio.to_thread(validate_ollama_url, self.base_url)
+        except ValueError as exc:
+            raise AIError(str(exc)) from exc
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                response = await client.request(method, f"{self.base_url}{path}", **kwargs)
+                if response.status_code == 404:
+                    raise AIError(f"Ollama does not have the model {self.model}. {self.pull_hint()}")
+                response.raise_for_status()
+                return response.json()
+        except httpx.TimeoutException as exc:
+            raise AIError("Ollama took too long to answer. Try a smaller model.", temporary=True) from exc
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("Ollama at %s: %s", self.base_url, exc)
+            raise AIError(f"Ollama at {self.base_url} can't be reached. Is it running?", temporary=True) from exc
+
+    def pull_hint(self) -> str:
+        return f"Pull it with: docker compose --profile ai exec ollama ollama pull {self.model}"
+
+    async def complete(self, system: str, user: str) -> str:
+        system = with_style_rules(system)
+        # Ollama silently drops the beginning of what doesn't fit its context,
+        # and that is where the instructions are. About 3 characters per token.
+        needed = (len(system) + len(user)) // 3 + OLLAMA_MAX_OUTPUT_TOKENS
+        answer = await self._request("POST", "/api/generate", _OLLAMA_TIMEOUT, json={
             "model": self.model,
-            "prompt": f"{with_style_rules(system)}\n\n{user}",
+            "system": system,
+            "prompt": user,
             "stream": False,
-            "options": {"num_predict": max_tokens},
-        }
-        async with httpx.AsyncClient(timeout=300) as client:
-            response = await client.post(f"{self.base_url}/api/generate", json=payload)
-            response.raise_for_status()
-            return normalize_dashes(response.json().get("response", ""))
+            "options": {
+                "num_predict": OLLAMA_MAX_OUTPUT_TOKENS,
+                "num_ctx": min(-(-needed // 2048) * 2048, 32_768),
+            },
+        })
+        if answer.get("done_reason") == "length":
+            raise AIError(_CUT_OFF)
+        return _finished(answer.get("response"))
+
+    async def list_models(self) -> list[str]:
+        answer = await self._request("GET", "/api/tags", 10)
+        return [m.get("name", "") for m in answer.get("models") or []]
 
 
-def get_ai_provider(ai_config: "AiConfig | None" = None) -> AIProvider:
-    """
-    Returns the active AI provider.
+# ─── The org's choice ────────────────────────────────────────────────────────
 
-    If ai_config is provided and enabled, always returns OllamaProvider configured
-    from the DB values. Otherwise falls back to env-based provider selection.
-    """
-    if ai_config is not None and ai_config.is_enabled:
-        return OllamaProvider(
-            base_url=ai_config.ollama_base_url,
-            model=ai_config.model_name,
-        )
-
-    # Legacy env-based fallback (used by existing tasks that don't pass ai_config)
-    providers = {
-        "anthropic": AnthropicProvider,
-        "openai": OpenAIProvider,
-        "ollama": OllamaProvider,
-    }
-    provider_cls = providers.get(settings.AI_BACKEND, AnthropicProvider)
-    return provider_cls()
+def encrypt_api_key(api_key: str) -> str:
+    return secret_box.encrypt(api_key, _SECRET_LABEL)
 
 
-# ─── Prompt builders ──────────────────────────────────────────────────────────
-
-_AUDIENCE_SYSTEM: dict[str, str] = {
-    "management": (
-        "You are a senior incident response analyst writing a concise executive summary "
-        "for a non-technical management audience. Focus on: what happened, what was affected, "
-        "what was done, and current status. Write in 3-5 clear sentences. "
-        "Use plain language - no technical jargon. Past tense for resolved items. "
-        "Do not use bullet points. "
-        "IMPORTANT: Use ONLY the evidence provided below. Do not introduce new facts. "
-        "Do not speculate beyond what the data supports. "
-        "Where evidence is preliminary or confidence is low, use hedged language such as: "
-        "'At the time of this report, X is considered the most likely explanation based on "
-        "currently available evidence.' Never state uncertain conclusions as facts."
-    ),
-    "analyst": (
-        "You are a senior technical incident response analyst writing a detailed technical "
-        "analysis for your IR team. Focus on: attack vectors, indicators of compromise (IOC types "
-        "and values), affected systems, TTPs observed, technical timeline, and remediation steps. "
-        "Be specific - reference IOC values, entry types, and technical findings from the data. "
-        "Use numbered sections if helpful. Past tense for resolved items. "
-        "IMPORTANT: Use ONLY the evidence provided below. Do not introduce new facts. "
-        "Do not speculate beyond what the data supports. "
-        "Where evidence is preliminary, use hedged language: 'Based on currently available evidence, "
-        "X is the most likely explanation.' Flag any gaps in the evidence chain explicitly."
-    ),
-    "legal": (
-        "You are a senior incident response analyst writing a factual incident narrative for "
-        "legal counsel and compliance review. Focus on: a precise chronological timeline of events, "
-        "the chain of evidence, who did what and when, affected data or systems, and any regulatory "
-        "implications suggested by the evidence. "
-        "Write in plain, precise language suitable for legal proceedings. Avoid technical jargon. "
-        "Be especially conservative with speculation - every claim must be grounded in the provided "
-        "evidence. Use explicit hedges: 'Based on currently available evidence...', "
-        "'It has not yet been determined whether...'. "
-        "IMPORTANT: Use ONLY the evidence provided below. Do not introduce new facts."
-    ),
-}
-
-_DEFAULT_SYSTEM = _AUDIENCE_SYSTEM["management"]
+def environment_api_key(provider: str) -> str:
+    """A key set on the server, for the selected provider only."""
+    return {"anthropic": settings.ANTHROPIC_API_KEY, "openai": settings.OPENAI_API_KEY}.get(provider, "")
 
 
-def build_executive_summary_prompt(
-    payload, max_timeline_events: int = 20, audience: str | None = None
-) -> tuple[str, str]:
-    system = _AUDIENCE_SYSTEM.get(audience or "", _DEFAULT_SYSTEM)
+def api_key_for(config: AiConfig) -> str:
+    if config.api_key_encrypted:
+        return secret_box.decrypt(config.api_key_encrypted, _SECRET_LABEL)
+    return environment_api_key(config.provider)
 
-    # Cap timeline events to avoid token overflow; annotate if truncated
-    entries = payload.entries[:max_timeline_events]
-    truncated = len(payload.entries) > max_timeline_events
-    timeline_lines = "\n".join(
-        f"[{e.entry_type.upper()}] {e.description[:200]}" for e in entries
+
+def build_provider(
+    provider: str, *, model: str, api_key: str = "", endpoint_url: str | None = None, ollama_base_url: str | None = None,
+) -> AIProvider:
+    """Raises AIError when something is missing."""
+    if provider == "ollama":
+        return OllamaProvider(ollama_base_url or settings.OLLAMA_BASE_URL, model)
+    if provider not in PROVIDER_LABELS:
+        raise AIError("No AI provider is selected. Choose one in Integrations → AI.")
+    if not api_key:
+        raise AIError(f"The API key for {PROVIDER_LABELS[provider]} is missing.")
+    if provider == "anthropic":
+        return AnthropicProvider(api_key, model)
+    if provider == "openai":
+        return OpenAIProvider(api_key, model)
+    try:
+        return OpenAIProvider(api_key, model, foundry_base_url(endpoint_url or ""))
+    except ValueError as exc:
+        raise AIError(str(exc)) from exc
+
+
+def get_ai_provider(config: AiConfig | None) -> AIProvider:
+    """The provider the org's admin selected. There is no other one to fall back
+    to: incident data only goes where the admin decided."""
+    if config is None or not config.is_enabled:
+        raise AIError("AI is disabled. Enable it in Integrations → AI.")
+    if not config.model_name:
+        raise AIError("No AI model is selected. Choose one in Integrations → AI.")
+    return build_provider(
+        config.provider, model=config.model_name, api_key=api_key_for(config) if config.provider != "ollama" else "",
+        endpoint_url=config.endpoint_url, ollama_base_url=config.ollama_base_url,
     )
-    if truncated:
-        timeline_lines += f"\n… and {len(payload.entries) - max_timeline_events} more events (not shown)"
-
-    # Cap IOC list at 50 items
-    ioc_active = payload.iocs_by_status.get("active", [])
-    ioc_note = f"{payload.ioc_count} total ({len(ioc_active)} active)"
-    if payload.ioc_count > 50:
-        ioc_note += f" - showing first 50 of {payload.ioc_count}"
-
-    user = (
-        f"Incident: {payload.incident.title}\n"
-        f"Severity: {payload.severity_label}\n"
-        f"Duration: {payload.duration_str}\n"
-        f"Affected users: {payload.incident.affected_users}\n"
-        f"Status: {payload.status_label}\n"
-        f"Disposition: {payload.disposition_label or 'Not set'}\n"
-        f"Triggered by: {payload.source_label or 'Not recorded'}\n\n"
-        f"Timeline summary ({min(len(payload.entries), max_timeline_events)} events):\n{timeline_lines}\n\n"
-        f"IOCs: {ioc_note}\n"
-        f"Task completion: {payload.task_completion_pct}%\n\n"
-        "Write the executive summary:"
-    )
-    return system, user
-
-
-def build_delta_report_prompt(
-    payload,
-    previous_narrative: str | None,
-    max_timeline_events: int = 20,
-    audience: str | None = None,
-) -> tuple[str, str]:
-    """
-    Builds a delta-aware prompt for versioned AI report generation.
-
-    If previous_narrative is None: full first-generation prompt (v1).
-    If previous_narrative is provided: delta prompt - AI is instructed to
-    keep stable sections unchanged and only update what new evidence requires.
-    audience maps to ReportTemplate.destination (management/analyst/legal/custom).
-    """
-    if previous_narrative is None:
-        return build_executive_summary_prompt(payload, max_timeline_events, audience)
-
-    base_persona = _AUDIENCE_SYSTEM.get(audience or "", _DEFAULT_SYSTEM)
-
-    system = (
-        f"{base_persona}\n\n"
-        "You are now UPDATING an existing report. You will receive the PREVIOUS report narrative "
-        "and the CURRENT incident data. Your task:\n"
-        "1. Keep all sections that have NOT changed EXACTLY as they were - same wording, same structure.\n"
-        "2. Update ONLY the sections affected by new evidence, timeline events, or status changes.\n"
-        "3. If any statement in the previous report now contradicts the current evidence, "
-        "flag it explicitly: 'NOTE: Previous assessment [quote] is superseded by [new finding].'\n"
-        "4. Where evidence is preliminary, use hedged language: 'At the time of this report, "
-        "X is considered the most likely explanation based on currently available evidence.'\n"
-        "5. Use ONLY the provided evidence. Do not introduce new facts. Do not speculate."
-    )
-
-    entries = payload.entries[:max_timeline_events]
-    truncated = len(payload.entries) > max_timeline_events
-    timeline_lines = "\n".join(
-        f"[{e.entry_type.upper()}] {e.description[:200]}" for e in entries
-    )
-    if truncated:
-        timeline_lines += f"\n… and {len(payload.entries) - max_timeline_events} more events (not shown)"
-
-    ioc_active = payload.iocs_by_status.get("active", [])
-
-    user = (
-        f"--- PREVIOUS REPORT NARRATIVE ---\n{previous_narrative}\n"
-        f"--- END PREVIOUS REPORT ---\n\n"
-        f"--- CURRENT INCIDENT DATA ---\n"
-        f"Incident: {payload.incident.title}\n"
-        f"Severity: {payload.severity_label}\n"
-        f"Duration: {payload.duration_str}\n"
-        f"Affected users: {payload.incident.affected_users}\n"
-        f"Status: {payload.status_label}\n"
-        f"Disposition: {payload.disposition_label or 'Not set'}\n"
-        f"Triggered by: {payload.source_label or 'Not recorded'}\n\n"
-        f"Timeline ({min(len(payload.entries), max_timeline_events)} events):\n{timeline_lines}\n\n"
-        f"IOCs: {payload.ioc_count} total ({len(ioc_active)} active)\n"
-        f"Task completion: {payload.task_completion_pct}%\n"
-        f"--- END CURRENT DATA ---\n\n"
-        "Write the updated report narrative. Preserve unchanged sections verbatim. "
-        "Flag any contradictions with the previous version."
-    )
-    return system, user
-
-
-def build_recommendations_prompt(payload, max_timeline_events: int = 15) -> tuple[str, str]:
-    system = (
-        "You are a senior incident response analyst writing post-incident recommendations. "
-        "Provide 3-5 specific, actionable technical recommendations to prevent recurrence. "
-        "Be concrete - reference the specific attack vector and findings. "
-        "Format as a numbered list."
-    )
-
-    attack_vector = ", ".join(payload.incident.attack_vector or ["Unknown"])
-    ioc_types = list({i.ioc_type for i in payload.iocs})
-
-    entries = payload.entries[:max_timeline_events]
-    timeline_lines = "\n".join(
-        f"[{e.entry_type.upper()}] {e.description[:200]}" for e in entries
-    )
-
-    user = (
-        f"Incident: {payload.incident.title}\n"
-        f"Severity: {payload.severity_label}\n"
-        f"Attack vector: {attack_vector}\n"
-        f"IOC types observed: {', '.join(ioc_types) or 'None'}\n\n"
-        f"Key timeline events:\n{timeline_lines}\n\n"
-        "Write 3-5 specific recommendations to prevent recurrence:"
-    )
-    return system, user

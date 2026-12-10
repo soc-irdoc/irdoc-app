@@ -137,8 +137,10 @@ async def ioc_ai_narrative(
     from app.core.feature_flags import check_feature
     if not check_feature("ai_summaries"):
         raise HTTPException(status_code=403, detail="AI narratives require premium plan")
+    from app.api.v1.ai import require_ai_enabled
     from app.workers.tasks import generate_ai_ioc_narrative
-    generate_ai_ioc_narrative.delay(ioc_id)
+    await require_ai_enabled(db, str(current_user.org_id))
+    generate_ai_ioc_narrative.delay(ioc_id, str(current_user.id))
     return {"data": {"ioc_id": ioc_id, "status": "narrative_queued"}, "meta": {}, "error": None}
 
 

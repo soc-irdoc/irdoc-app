@@ -29,17 +29,17 @@ def test_with_style_rules_appends_dash_rule():
 
 @pytest.mark.asyncio
 async def test_ollama_provider_sends_rule_and_normalises_output():
-    response = MagicMock()
+    response = MagicMock(status_code=200)
     response.raise_for_status = MagicMock()
     response.json = MagicMock(return_value={"response": f"Phishing {EM_DASH} credentials reset"})
     client = MagicMock()
-    client.post = AsyncMock(return_value=response)
+    client.request = AsyncMock(return_value=response)
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("httpx.AsyncClient", return_value=client):
+    with patch("httpx.AsyncClient", return_value=client), patch("app.services.ai_service.validate_ollama_url"):
         text = await OllamaProvider(base_url="http://ollama:11434", model="m").complete("SYS", "USER")
 
     assert text == "Phishing - credentials reset"
-    sent_prompt = client.post.call_args.kwargs["json"]["prompt"]
-    assert sent_prompt.startswith("SYS") and "em dashes" in sent_prompt and sent_prompt.endswith("USER")
+    sent = client.request.call_args.kwargs["json"]
+    assert sent["system"].startswith("SYS") and "em dashes" in sent["system"] and sent["prompt"] == "USER"

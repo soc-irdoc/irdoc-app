@@ -3,10 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useReportTemplates } from '@/hooks/useReportTemplates'
 import { useReports, useDeleteReport, useDownloadReport, useGenerateReport } from '@/hooks/useReports'
 import { useUIStore } from '@/stores/uiStore'
-import { useAiConfig } from '@/hooks/useAiConfig'
+import { useAiConfig, useAiStatus } from '@/hooks/useAiConfig'
 import { useIntegrations } from '@/hooks/useIntegrations'
 import { Report, FORMAT_LABELS } from '@/types/report'
-import { formatRelative } from '@/lib/utils'
+import { formatRelative, getErrorMessage } from '@/lib/utils'
 import { getSocket } from '@/lib/websocket'
 import type { IconType } from 'react-icons'
 import {
@@ -71,7 +71,7 @@ function AiBanner({ reports }: { reports: Report[] }) {
   } else {
     text = (
       <span style={{ color: 'var(--text-muted)' }}>
-        AI report generation is enabled. Update the incident to trigger the first AI report.
+        AI is enabled. Generate a report from a template with AI on to get the first AI text.
       </span>
     )
   }
@@ -183,6 +183,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
   const { data: reportTemplates = [], isLoading: loadingTemplates } = useReportTemplates()
   const { data: reports = [], isLoading: loadingReports } = useReports(incidentId)
   const generateReport = useGenerateReport(incidentId)
+  const { enabled: aiEnabled } = useAiStatus()
   const deleteReport = useDeleteReport(incidentId)
   const downloadReport = useDownloadReport()
 
@@ -210,7 +211,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
     }
   }, [incidentId, qc])
 
-  const handleGenerate = async (templateId: string | null) => {
+  const handleGenerate = async (templateId: string | null, includeAi = false) => {
     const key = templateId ?? '__base__'
     setGeneratingFor(key)
     try {
@@ -218,11 +219,11 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
         format: 'pdf',
         report_template_id: templateId ?? undefined,
         classification: 'confidential',
-        include_ai: false,
+        include_ai: includeAi,
       })
       addToast('Report generation started', 'success')
-    } catch {
-      addToast('Failed to start report generation', 'error')
+    } catch (err) {
+      addToast(getErrorMessage(err, 'Failed to start report generation'), 'error')
     } finally {
       setGeneratingFor(null)
     }
@@ -336,7 +337,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
                   className={`btn btn-sm ${t.is_default ? 'btn-accent' : 'btn-ghost'}`}
                   style={{ marginTop: 'auto', justifyContent: 'center' }}
                   disabled={generatingFor === t.id}
-                  onClick={() => handleGenerate(t.id)}
+                  onClick={() => handleGenerate(t.id, t.ai_auto_generate && aiEnabled)}
                 >
                   {generatingFor === t.id ? 'Starting…' : 'Generate PDF'}
                 </button>

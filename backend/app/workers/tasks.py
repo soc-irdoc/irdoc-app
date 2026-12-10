@@ -104,6 +104,60 @@ def auto_detect_iocs_from_entry(self, entry_id: str):
     run_async(_run())
 
 
+async def _report_narrative(db, report, payload) -> str:
+    """The AI text of a report. The org comes from the incident: passing org_id to
+    generate_report would also start SharePoint uploads for manual reports."""
+    from sqlalchemy import select
+
+    from app.models.report import Report
+    from app.models.template import ReportTemplate
+    from app.services import ai_generation_service, ai_prompts
+    from app.services.ai_config_service import get_ai_config
+
+    config = await get_ai_config(db, payload.incident.org_id)
+    custom_prompts = config.custom_prompts if config else None
+
+    # Audience from template destination (management/analyst/legal/custom)
+    audience = None
+    if report.report_template_id:
+        audience = (await db.execute(
+            select(ReportTemplate.destination).where(ReportTemplate.id == report.report_template_id)
+        )).scalar_one_or_none()
+    key = ai_prompts.report_prompt_key(audience)
+
+    # Delta context from the previous AI version of the same template. Not after
+    # the prompt changed: an update keeps the old wording, so the new
+    # instructions would have no effect (#212).
+    previous = (await db.execute(
+        select(Report)
+        .where(
+            Report.incident_id == report.incident_id,
+            Report.report_template_id == report.report_template_id,
+            Report.is_ai_assisted.is_(True),
+            Report.status == "ready",
+            Report.id != report.id,
+        )
+        .order_by(Report.version_number.desc())
+        .limit(1)
+    )).scalar_one_or_none()
+    previous_narrative = previous.ai_raw_content if previous else None
+    if previous and ai_prompts.changed_since(custom_prompts, key, previous.created_at):
+        previous_narrative = None
+
+    return await ai_generation_service.generate(
+        db,
+        config,
+        ai_prompts.report_prompt(
+            payload, key=key, custom_prompts=custom_prompts, previous_narrative=previous_narrative or None,
+            max_timeline_events=config.max_timeline_events if config else 20,
+        ),
+        feature="report",
+        entity_type="report",
+        entity_id=str(report.id),
+        user_id=str(report.generated_by) if report.generated_by else None,
+    )
+
+
 @celery_app.task(bind=True, max_retries=3, default_retry_delay=60)
 def generate_report(self, report_id: str, include_ai: bool = False, org_id: str | None = None, trigger_sharepoint: bool = False):
     async def _run():
@@ -115,6 +169,7 @@ def generate_report(self, report_id: str, include_ai: bool = False, org_id: str 
         from app.models.report import Report
         from app.models.template import ReportTemplate
         from app.models.user import User
+        from app.services.ai_service import AIError
         from app.services.graph_renderer import render_graph_svg
         from app.services.graph_service import build_graph
         from app.services.report_renderer import (
@@ -153,51 +208,8 @@ def generate_report(self, report_id: str, include_ai: bool = False, org_id: str 
                 if include_ai:
                     from app.core.feature_flags import check_feature
                     if check_feature("ai_summaries"):
-                        from app.services.ai_config_service import get_ai_config
-                        from app.services.ai_service import (
-                            build_delta_report_prompt,
-                            get_ai_provider,
-                        )
-
-                        ai_cfg = None
-                        if org_id:
-                            ai_cfg = await get_ai_config(db, org_id)
-
-                        max_events = ai_cfg.max_timeline_events if ai_cfg else 20
-
-                        # Delta context from previous AI version of same template
-                        prev_result = await db.execute(
-                            select(Report)
-                            .where(
-                                Report.incident_id == report.incident_id,
-                                Report.report_template_id == report.report_template_id,
-                                Report.is_ai_assisted.is_(True),
-                                Report.status == "ready",
-                                Report.id != report.id,
-                            )
-                            .order_by(Report.version_number.desc())
-                            .limit(1)
-                        )
-                        prev_report = prev_result.scalar_one_or_none()
-                        previous_narrative = prev_report.ai_raw_content if prev_report else None
-
-                        # Audience from template destination (management/analyst/legal/custom)
-                        audience = None
-                        if report.report_template_id:
-                            aud_result = await db.execute(
-                                select(ReportTemplate.destination).where(
-                                    ReportTemplate.id == report.report_template_id
-                                )
-                            )
-                            audience = aud_result.scalar_one_or_none()
-
-                        provider = get_ai_provider(ai_cfg)
-                        sys_p, usr_p = build_delta_report_prompt(
-                            payload, previous_narrative, max_events, audience
-                        )
-                        ai_text = await provider.complete(sys_p, usr_p, 800)
-                        payload.ai_executive_summary = ai_text
-                        report.ai_raw_content = ai_text
+                        report.ai_raw_content = await _report_narrative(db, report, payload)
+                        payload.ai_executive_summary = report.ai_raw_content
 
                 if report.report_template_id:
                     rt_result = await db.execute(
@@ -256,13 +268,18 @@ def generate_report(self, report_id: str, include_ai: bool = False, org_id: str 
                     push_report_to_sharepoint.delay(report_id, org_id)
 
             except Exception as exc:
-                logger.exception("generate_report: failed for %s: %s", report_id, exc)
+                if isinstance(exc, AIError):
+                    logger.warning("generate_report: no AI text for %s: %s", report_id, exc)
+                else:
+                    logger.exception("generate_report: failed for %s: %s", report_id, exc)
                 try:
                     report.status = "failed"
                     report.error_message = str(exc)[:500]
                     await db.commit()
                 except Exception:
                     logger.warning("generate_report: could not persist failed status for %s", report_id)
+                if isinstance(exc, AIError) and not exc.temporary:
+                    return  # a wrong key or model doesn't fix itself
                 raise self.retry(exc=exc)
 
     run_async(_run())
@@ -322,103 +339,88 @@ def auto_regenerate_reports(self, incident_id: str, org_id: str, token: str):
     run_async(_auto_regenerate_reports(incident_id, org_id, token))
 
 
-@celery_app.task(bind=True, max_retries=2, soft_time_limit=300, time_limit=360)
-def generate_ai_summary(self, incident_id: str) -> str | None:
-    """Generate AI executive summary for an incident (standalone, not tied to a report)."""
-    async def _run():
-        from sqlalchemy import select as _select
+async def _generate_incident_text(incident_id: str, user_id: str | None, feature: str, session_factory=None) -> str | None:
+    """Body of the summary and recommendations tasks: write the text, save it on
+    the incident and tell the people who have it open, also when it fails."""
+    from sqlalchemy import select
 
-        from app.core.feature_flags import check_feature
-        from app.models.incident import Incident
-        from app.models.user import User
-        from app.services.ai_service import build_executive_summary_prompt, get_ai_provider
-        from app.services.report_renderer.payload import build_report_payload
-        from app.workers.db import WorkerSessionLocal as AsyncSessionLocal
+    from app.core.feature_flags import check_feature
+    from app.models.incident import Incident
+    from app.models.user import User
+    from app.services import ai_generation_service, ai_prompts
+    from app.services.ai_config_service import get_ai_config
+    from app.services.ai_service import AIError
+    from app.services.report_renderer.payload import build_report_payload
 
-        if not check_feature("ai_summaries"):
-            logger.warning("generate_ai_summary: ai_summaries feature not enabled")
-            return None
+    if not check_feature("ai_summaries"):
+        logger.warning("AI %s: ai_summaries feature not enabled", feature)
+        return None
+    if session_factory is None:
+        from app.workers.db import WorkerSessionLocal
+        session_factory = WorkerSessionLocal
 
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(_select(Incident).where(Incident.id == incident_id))
-            incident = result.scalar_one_or_none()
+    try:
+        async with session_factory() as db:
+            incident = (await db.execute(select(Incident).where(Incident.id == incident_id))).scalar_one_or_none()
             if not incident:
                 return None
-
-            # Use system user / first admin
-            result = await db.execute(_select(User).where(User.role == "admin").limit(1))
-            analyst = result.scalar_one_or_none()
+            analyst = (await db.execute(
+                select(User).where(User.org_id == incident.org_id, User.role == "admin").limit(1)
+            )).scalar_one_or_none()
             if not analyst:
                 return None
-
-            payload = await build_report_payload(
-                incident_id=incident_id, analyst=analyst, db=db
+            payload = await build_report_payload(incident_id=incident_id, analyst=analyst, db=db)
+            config = await get_ai_config(db, incident.org_id)
+            build = ai_prompts.report_prompt if feature == "summary" else ai_prompts.recommendations_prompt
+            text = await ai_generation_service.generate(
+                db,
+                config,
+                build(
+                    payload, custom_prompts=config.custom_prompts if config else None,
+                    max_timeline_events=config.max_timeline_events if config else 20,
+                ),
+                feature=feature,
+                entity_type="incident",
+                entity_id=incident_id,
+                user_id=user_id,
             )
-            provider = get_ai_provider()
-            sys_p, usr_p = build_executive_summary_prompt(payload)
-            summary = await provider.complete(sys_p, usr_p, 400)
-            logger.info("generate_ai_summary: completed for incident %s", incident_id)
+            # Loaded again: the incident may have been edited while the AI was writing
+            incident = (await db.execute(
+                select(Incident).where(Incident.id == incident_id).execution_options(populate_existing=True)
+            )).scalar_one_or_none()
+            if incident is None:
+                return None
+            setattr(incident, f"ai_{feature}", text)
+            await db.commit()
+    except Exception as exc:
+        message = str(exc) if isinstance(exc, AIError) else "Something went wrong. Check the worker log."
+        logger.warning("AI %s for incident %s failed: %s", feature, incident_id, exc)
+        _emit_ai_event(incident_id, f"ai:{feature}_failed", {"incident_id": incident_id, "message": message})
+        if isinstance(exc, AIError):
+            return None
+        raise
+    logger.info("AI %s: completed for incident %s", feature, incident_id)
+    _emit_ai_event(incident_id, f"ai:{feature}_ready", {"incident_id": incident_id, feature: text})
+    return text
 
-            # Save to incident
-            result2 = await db.execute(_select(Incident).where(Incident.id == incident_id))
-            incident = result2.scalar_one_or_none()
-            if incident:
-                incident.ai_summary = summary
-                await db.commit()
-                try:
-                    _emit_ws(incident_id, "ai:summary_ready", {"incident_id": incident_id, "summary": summary})
-                except Exception as ws_err:
-                    logger.warning("generate_ai_summary: WS emit failed: %s", ws_err)
 
-            return summary
-
-    return run_async(_run())
+def _emit_ai_event(incident_id: str, event: str, data: dict) -> None:
+    try:
+        _emit_ws(incident_id, event, data)
+    except Exception as ws_err:
+        logger.warning("%s: WS emit failed: %s", event, ws_err)
 
 
 @celery_app.task(bind=True, max_retries=2, soft_time_limit=300, time_limit=360)
-def generate_ai_recommendations(self, incident_id: str) -> str | None:
+def generate_ai_summary(self, incident_id: str, user_id: str | None = None) -> str | None:
+    """Generate AI executive summary for an incident (standalone, not tied to a report)."""
+    return run_async(_generate_incident_text(incident_id, user_id, "summary"))
+
+
+@celery_app.task(bind=True, max_retries=2, soft_time_limit=300, time_limit=360)
+def generate_ai_recommendations(self, incident_id: str, user_id: str | None = None) -> str | None:
     """Generate AI recommendations for an incident."""
-    async def _run():
-        from sqlalchemy import select as _select
-
-        from app.core.feature_flags import check_feature
-        from app.models.incident import Incident
-        from app.models.user import User
-        from app.services.ai_service import build_recommendations_prompt, get_ai_provider
-        from app.services.report_renderer.payload import build_report_payload
-        from app.workers.db import WorkerSessionLocal as AsyncSessionLocal
-
-        if not check_feature("ai_summaries"):
-            return None
-
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(_select(User).where(User.role == "admin").limit(1))
-            analyst = result.scalar_one_or_none()
-            if not analyst:
-                return None
-
-            payload = await build_report_payload(
-                incident_id=incident_id, analyst=analyst, db=db
-            )
-            provider = get_ai_provider()
-            sys_p, usr_p = build_recommendations_prompt(payload)
-            recs = await provider.complete(sys_p, usr_p, 600)
-            logger.info("generate_ai_recommendations: completed for incident %s", incident_id)
-
-            # Save to incident
-            result2 = await db.execute(_select(Incident).where(Incident.id == incident_id))
-            incident = result2.scalar_one_or_none()
-            if incident:
-                incident.ai_recommendations = recs
-                await db.commit()
-                try:
-                    _emit_ws(incident_id, "ai:recommendations_ready", {"incident_id": incident_id, "recommendations": recs})
-                except Exception as ws_err:
-                    logger.warning("generate_ai_recommendations: WS emit failed: %s", ws_err)
-
-            return recs
-
-    return run_async(_run())
+    return run_async(_generate_incident_text(incident_id, user_id, "recommendations"))
 
 
 @celery_app.task(bind=True, max_retries=3, default_retry_delay=60)
@@ -697,52 +699,48 @@ def process_expired_sync_locks():
         r.close()
 
 
-@celery_app.task(bind=True, max_retries=2)
-def generate_ai_ioc_narrative(self, ioc_id: str):
-    """Generate a plain-English enrichment narrative for an IOC (premium)."""
-    async def _run():
-        from sqlalchemy import select
+async def _generate_ioc_narrative(ioc_id: str, user_id: str | None, session_factory=None) -> None:
+    from sqlalchemy import select
 
-        from app.core.feature_flags import check_feature
-        from app.models.ioc import IOC
-        from app.services.ai_service import get_ai_provider
-        from app.workers.db import WorkerSessionLocal as AsyncSessionLocal
+    from app.core.feature_flags import check_feature
+    from app.models.incident import Incident
+    from app.models.ioc import IOC
+    from app.services import ai_generation_service, ai_prompts
+    from app.services.ai_config_service import get_ai_config
 
-        if not check_feature("ai_summaries"):
+    if not check_feature("ai_summaries"):
+        return
+    if session_factory is None:
+        from app.workers.db import WorkerSessionLocal
+        session_factory = WorkerSessionLocal
+
+    async with session_factory() as db:
+        row = (await db.execute(
+            select(IOC, Incident.org_id).join(Incident, Incident.id == IOC.incident_id).where(IOC.id == ioc_id)
+        )).first()
+        if row is None or not row[0].enrichment:
             return
+        ioc, org_id = row
+        narrative = await ai_generation_service.generate(
+            db, await get_ai_config(db, org_id), ai_prompts.ioc_prompt(ioc),
+            feature="ioc_narrative", entity_type="ioc", entity_id=ioc_id, user_id=user_id,
+        )
+        ioc.enrichment = {**ioc.enrichment, "ai_narrative": narrative}
+        await db.commit()
+        _emit_ai_event(str(ioc.incident_id), "ioc:enriched", {
+            "ioc_id": ioc_id, "enrichment": ioc.enrichment, "confidence": ioc.confidence,
+        })
 
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(select(IOC).where(IOC.id == ioc_id))
-            ioc = result.scalar_one_or_none()
-            if not ioc or not ioc.enrichment:
-                return
 
-            system_prompt = (
-                "You are a threat intelligence analyst. Summarize enrichment data about an IOC "
-                "in 2-3 plain-English sentences suitable for an incident report. Be factual and concise."
-            )
-            user_prompt = (
-                f"IOC Type: {ioc.ioc_type}\nValue: {ioc.value}\n"
-                f"Enrichment data: {ioc.enrichment}"
-            )
-
-            provider = get_ai_provider()
-            narrative = await provider.complete(system_prompt, user_prompt, 200)
-
-            enrichment = dict(ioc.enrichment)
-            enrichment["ai_narrative"] = narrative
-            ioc.enrichment = enrichment
-            await db.commit()
-
-            try:
-                _emit_ws(str(ioc.incident_id), "ioc:enriched", {
-                    "ioc_id": ioc_id, "enrichment": enrichment, "confidence": ioc.confidence
-                })
-            except Exception:
-                pass
+@celery_app.task(bind=True, max_retries=2)
+def generate_ai_ioc_narrative(self, ioc_id: str, user_id: str | None = None):
+    """Generate a plain-English enrichment narrative for an IOC (premium)."""
+    from app.services.ai_service import AIError
 
     try:
-        run_async(_run())
+        run_async(_generate_ioc_narrative(ioc_id, user_id))
     except Exception as exc:
-        logger.exception("generate_ai_ioc_narrative failed for ioc_id=%s: %s", ioc_id, exc)
+        logger.warning("generate_ai_ioc_narrative failed for ioc_id=%s: %s", ioc_id, exc)
+        if isinstance(exc, AIError) and not exc.temporary:
+            return
         raise self.retry(exc=exc)

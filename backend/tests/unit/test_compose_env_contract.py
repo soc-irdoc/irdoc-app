@@ -62,16 +62,6 @@ def test_backup_keys_reach_backend_worker_and_beat():
     assert env["BACKUP_LEGACY_SECRET_KEYS"] == ""
 
 
-def test_ai_backend_default_is_a_valid_literal():
-    """Regression: AI_BACKEND was `${AI_BACKEND:-}`, crash-looping the whole stack."""
-    value = resolved_backend_env()["AI_BACKEND"]
-
-    assert value in ("anthropic", "openai", "ollama"), (
-        f"docker-compose.prod.yml injects AI_BACKEND={value!r}, which Settings rejects. "
-        "Compose defaults for Literal-typed settings must name a real choice."
-    )
-
-
 def test_cookie_secure_reaches_the_containers():
     """#157: COOKIE_SECURE set in docker/.env was never passed through."""
     raw = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["x-backend-env"]
