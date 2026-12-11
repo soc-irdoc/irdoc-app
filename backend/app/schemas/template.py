@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.report_filename import check_pattern
 
 # The slug is how API callers (the inbound webhook) pick a template, so it is
 # lowercase words joined by single hyphens (#168).
@@ -61,6 +63,18 @@ class ReportTemplateUpdate(BaseModel):
     company_name: str | None = None
     ai_auto_generate: bool | None = None
     is_hidden: bool | None = None
+    # "" goes back to the default name
+    filename_pattern: str | None = None
+
+    @field_validator("filename_pattern")
+    @classmethod
+    def _filename_pattern(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if problem := check_pattern(v):
+            raise ValueError(problem)
+        return v
 
 
 class ReportTemplateOut(BaseModel):
@@ -77,6 +91,7 @@ class ReportTemplateOut(BaseModel):
     logo_data_uri: str | None
     primary_colour: str | None
     company_name: str | None
+    filename_pattern: str | None = None
     created_at: datetime
     updated_at: datetime
 

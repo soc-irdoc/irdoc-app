@@ -1,22 +1,20 @@
 """SharePoint / OneDrive report delivery via Microsoft Graph API."""
 import logging
-import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import httpx
 
 from app.plugins.registry import register_plugin
+from app.services.report_filename import (  # noqa: F401
+    DEFAULT_FILENAME_PATTERN,
+    build_report_filename,
+)
 
 logger = logging.getLogger(__name__)
 
 _LOGIN_BASE = "https://login.microsoftonline.com"
 _GRAPH_BASE = "https://graph.microsoft.com/v1.0"
-
-DEFAULT_FILENAME_PATTERN = "{incident_ref} - {template_name}.pdf"
-# Characters SharePoint/OneDrive reject in file names.
-_ILLEGAL_FILENAME_CHARS = re.compile(r'["*:<>?/\\|]')
 
 
 @dataclass(frozen=True)
@@ -80,38 +78,6 @@ def resolve_location(config: dict) -> SharePointLocation:
     library_parts = _split(config.get("library") or "IR Reports")
     folder_parts = library_parts[1:] + _split(config.get("folder_path") or "")
     return SharePointLocation(site_url, library_parts[0], "/".join(folder_parts), from_url=False)
-
-
-def build_report_filename(pattern: str | None, **fields) -> str:
-    """Render the Filename Pattern into a SharePoint-safe ``.pdf`` file name.
-
-    Supported placeholders: {incident_ref}, {incident_title}, {template_name},
-    {severity}, {status}, {date}, {version}. A pattern with an unknown
-    placeholder or a formatting error falls back to the default pattern.
-    """
-    values = {
-        "incident_ref": "INC",
-        "incident_title": "Incident",
-        "template_name": "Incident Report",
-        "severity": "",
-        "status": "",
-        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-        "version": "",
-    }
-    values.update({k: v for k, v in fields.items() if v is not None})
-    values["incident_title"] = str(values["incident_title"])[:50]
-
-    try:
-        name = (pattern or DEFAULT_FILENAME_PATTERN).format(**values)
-    except (KeyError, IndexError, ValueError) as exc:
-        logger.warning("Invalid SharePoint filename pattern %r (%s); using default", pattern, exc)
-        name = DEFAULT_FILENAME_PATTERN.format(**values)
-
-    name = _ILLEGAL_FILENAME_CHARS.sub("-", name)
-    name = re.sub(r"\s+", " ", name).strip(" .")
-    if name.lower().endswith(".pdf"):
-        name = name[:-4].rstrip(" .")
-    return f"{name[:200] or values['incident_ref']}.pdf"
 
 
 @register_plugin

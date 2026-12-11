@@ -108,6 +108,7 @@ export interface ReportTemplate {
   logo_data_uri: string | null
   primary_colour: string | null
   company_name: string | null
+  filename_pattern?: string | null
   created_at: string
   updated_at: string
 }

@@ -202,6 +202,7 @@ def generate_report(self, report_id: str, include_ai: bool = False, org_id: str 
                     analyst=analyst,
                     db=db,
                 )
+                report.incident_status = payload.incident.status
                 graph_data = await build_graph(str(report.incident_id), db)
                 payload.graph_svg = render_graph_svg(graph_data)
 
@@ -499,7 +500,7 @@ def sync_to_sharepoint(self, incident_id: str, policy_id: str):
             payload = await build_report_payload(incident_id=incident_id, analyst=analyst, db=db)
             report_bytes = render_incident_pdf(payload=payload)
 
-            from app.plugins.integrations.sharepoint import build_report_filename
+            from app.services.report_filename import build_report_filename
             filename = build_report_filename(
                 policy.destination_config.get("filename_pattern", "{incident_ref}.pdf"),
                 incident_ref=payload.incident.incident_ref,
@@ -624,7 +625,7 @@ def push_report_to_sharepoint(self, report_id: str, org_id: str):
                 select(Incident).where(Incident.id == report.incident_id)
             )).scalar_one_or_none()
 
-            from app.plugins.integrations.sharepoint import build_report_filename
+            from app.services.report_filename import build_report_filename
             filename = build_report_filename(
                 config.get("filename_pattern"),
                 incident_ref=incident.incident_ref if incident else None,

@@ -30,6 +30,8 @@ class Report(Base):
     storage_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_ai_assisted: Mapped[bool] = mapped_column(Boolean, default=False)
     version_number: Mapped[int] = mapped_column(Integer, default=1)
+    # For {status} in the file name: the status when the report was generated
+    incident_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
     ai_raw_content: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)

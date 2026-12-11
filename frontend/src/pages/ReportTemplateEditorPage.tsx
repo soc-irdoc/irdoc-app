@@ -16,7 +16,8 @@ import {
 } from '@/hooks/useReportTemplates'
 import { ReportBlock, DESTINATION_OPTIONS } from '@/types/report'
 import { AppShell } from '@/components/layout/AppShell'
-import { FaImage } from 'react-icons/fa6'
+import { FaFilePdf, FaImage } from 'react-icons/fa6'
+import { FilenamePatternModal } from '@/components/reports/FilenamePatternModal'
 
 let _id = 1
 function tempId() { return `blk-${Date.now()}-${_id++}` }
@@ -45,6 +46,7 @@ export default function ReportTemplateEditorPage() {
   const [dirty, setDirty] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [editingFilename, setEditingFilename] = useState(false)
 
   // Brand settings (only meaningful for existing templates)
   const [primaryColour, setPrimaryColour] = useState('#F97316')
@@ -236,6 +238,15 @@ export default function ReportTemplateEditorPage() {
                 placeholder="Company name"
                 title="Company name shown in reports"
               />
+
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setEditingFilename(true)}
+                title={`Downloaded files are named: ${remote?.filename_pattern || '{incident_ref} - {template_name}.pdf'}`}
+              >
+                <FaFilePdf size={13} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />File name
+              </button>
             </div>
           )}
         </div>
@@ -266,6 +277,16 @@ export default function ReportTemplateEditorPage() {
           onChange={handleBlocksChange}
         />
       </div>
+
+      {editingFilename && (
+        <FilenamePatternModal
+          initial={remote?.filename_pattern ?? ''}
+          templateName={name}
+          readOnly={!!remote?.is_system}
+          onSave={(pattern) => updateTemplate.mutateAsync({ filename_pattern: pattern })}
+          onClose={() => setEditingFilename(false)}
+        />
+      )}
 
       {/* Preview modal (iframe) */}
       {previewUrl && (

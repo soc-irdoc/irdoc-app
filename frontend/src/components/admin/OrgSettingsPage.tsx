@@ -341,7 +341,7 @@ export function OrgSettingsPage() {
         Organisation settings
       </div>
 
-      <div style={{ maxWidth: 1020 }}>
+      <div style={{ maxWidth: 1320 }}>
 
         {/* ── General ── */}
         <div style={cardStyle}>
