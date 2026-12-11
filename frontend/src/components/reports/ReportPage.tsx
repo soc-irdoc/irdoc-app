@@ -230,8 +230,7 @@ export default function ReportPage({ incidentId, incidentUpdatedAt }: Props) {
   }
 
   const handleDownload = (report: Report) => {
-    const filename = `report_${report.id.slice(0, 8)}.pdf`
-    downloadReport.mutate({ reportId: report.id, filename })
+    downloadReport.mutate({ reportId: report.id })
   }
 
   // Sort: default first, then alphabetical; exclude hidden templates

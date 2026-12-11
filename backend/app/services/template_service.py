@@ -240,6 +240,7 @@ async def clone_report_template(
         destination=source.destination,
         description=source.description,
         schema_json=list(source.schema_json),  # deep copy of list
+        filename_pattern=source.filename_pattern,
         created_by=created_by,
         is_system=False,
         is_default=False,

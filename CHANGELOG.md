@@ -17,11 +17,12 @@ Planned as 0.3.0-alpha.
 
 Read these before upgrading.
 
-- **Four database migrations** run automatically:
+- **Five database migrations** run automatically:
   - 034 ties SSO accounts to their Entra identity;
   - 035 adds LDAP sign-in;
   - 036 adds the AI provider choice and custom prompts;
-  - 037 adds AI assistant connections (MCP).
+  - 037 adds AI assistant connections (MCP);
+  - 038 adds file names for downloaded reports.
 - **The installer wizard is gone.** New installs use `docker/install.sh`. Existing installs upgrade with `docker/upgrade.sh` as before. Snapshots made by the old wizard did not include `docker/storage`, so they lack uploaded files.
 - **`upgrade.sh` now saves a snapshot first** to `docker/snapshots/`, which needs free disk space for a copy of the database and uploaded files. Use `--no-snapshot` to skip it; there is then nothing to roll back to.
 - **AI uses only the provider selected under Integrations → AI.** Before, AI Summary, AI Recommendations, IOC descriptions and reports created by hand used the server's environment settings instead (Anthropic by default). Existing setups keep using Ollama.
@@ -59,10 +60,12 @@ Read these before upgrading.
   - It can't delete or close anything, change what analysts wrote, or open evidence files.
   - Users disconnect it under Settings, admins under Integrations. Every call is in the audit log.
   - Apps on the user's own computer, such as Claude Code, work without IRDoc being on the internet. Claude, ChatGPT and Copilot need IRDoc reachable over public HTTPS.
+- **Downloaded reports get a readable file name**, such as `INC-2026-0021 - Executive Summary.pdf`, instead of `report_` and a random number. Each report template can set its own name under **File name** in the template editor, with the same placeholders as SharePoint: `{incident_ref}`, `{incident_title}`, `{template_name}`, `{severity}`, `{status}`, `{date}` and `{version}`. Built-in templates use the default name; duplicate one to choose another. (#201)
 - **Reset SSO link** in Org Settings, for a user whose Entra ID account was recreated. (#204)
 
 ### Changed
 
+- **Org Settings is wider**, so its boxes have more room.
 - **Org Settings shows your real local admins.** It used to claim that a permanent `local.admin` emergency account always exists, which was never true. It now lists the admins who can sign in when Entra ID or LDAP is down, and warns when there are none.
 - **Generate on the Reports page uses AI** for templates with AI switched on. Before, AI texts only appeared when a report was regenerated after an incident change.
 - **AI errors are shown.** When a text can't be generated (wrong key, unknown model, provider unavailable, answer refused or cut off), the user sees why. Before, nothing happened. (#208)

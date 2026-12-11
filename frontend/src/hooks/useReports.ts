@@ -57,18 +57,32 @@ export function useDeleteReport(incidentId: string) {
   })
 }
 
+/** The name the server chose (#201), from a Content-Disposition header. */
+export function filenameFromHeader(header: string | undefined, fallback: string): string {
+  if (!header) return fallback
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1])
+    } catch {
+      // fall through to the plain name
+    }
+  }
+  return /filename="([^"]+)"/i.exec(header)?.[1] ?? fallback
+}
+
 export function useDownloadReport() {
   const addToast = useUIStore((s) => s.addToast)
 
   return useMutation({
-    mutationFn: async ({ reportId, filename }: { reportId: string; filename: string }) => {
+    mutationFn: async ({ reportId }: { reportId: string }) => {
       const response = await apiClient.get(`/reports/${reportId}/download`, {
         responseType: 'blob',
       })
       const url = window.URL.createObjectURL(new Blob([response.data]))
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute('download', filename)
+      link.setAttribute('download', filenameFromHeader(response.headers['content-disposition'], 'report.pdf'))
       document.body.appendChild(link)
       link.click()
       link.remove()

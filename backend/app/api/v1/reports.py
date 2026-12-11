@@ -15,8 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import require_permission
+from app.models.incident import Incident
+from app.models.report import Report
+from app.models.template import ReportTemplate
 from app.schemas.report import ReportGenerateRequest, ReportOut
 from app.services import incident_service, report_service
+from app.services.report_filename import build_report_filename, content_disposition
 from app.services.storage.resolver import get_storage_backend
 
 router = APIRouter(tags=["reports"])
@@ -76,12 +80,28 @@ async def download_report(
 
     backend = get_storage_backend()
     file_bytes = await backend.retrieve(report.storage_path)
-    filename = f"{report.report_type.replace(' ', '_')}_{report_id[:8]}.pdf"
+    filename = await _download_name(db, report)
 
     return StreamingResponse(
         io.BytesIO(file_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
+    )
+
+
+async def _download_name(db: AsyncSession, report: Report) -> str:
+    """From the template's file name pattern (#201)."""
+    incident = await db.get(Incident, report.incident_id)
+    template = await db.get(ReportTemplate, report.report_template_id) if report.report_template_id else None
+    return build_report_filename(
+        template.filename_pattern if template else None,
+        incident_ref=incident.incident_ref if incident else None,
+        incident_title=incident.title if incident else None,
+        template_name=template.name if template else None,
+        severity=incident.severity if incident else None,
+        status=report.incident_status or (incident.status if incident else None),
+        date=(report.generated_at or report.created_at).strftime("%Y-%m-%d"),
+        version=report.version_number,
     )
 
 

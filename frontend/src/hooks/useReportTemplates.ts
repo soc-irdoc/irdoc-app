@@ -74,7 +74,7 @@ export function useUpdateReportTemplate(templateId: string) {
   const addToast = useUIStore((s) => s.addToast)
 
   return useMutation({
-    mutationFn: async (payload: { name?: string; destination?: string; description?: string; schema_json?: object[]; primary_colour?: string; company_name?: string }) => {
+    mutationFn: async (payload: { name?: string; destination?: string; description?: string; schema_json?: object[]; primary_colour?: string; company_name?: string; filename_pattern?: string }) => {
       const { data } = await apiClient.put(`/report-templates/${templateId}`, payload)
       return data.data as ReportTemplate
     },
