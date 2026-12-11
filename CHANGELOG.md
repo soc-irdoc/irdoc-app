@@ -11,7 +11,7 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
-Planned as 0.3.0-alpha.
+## [0.3.0-alpha] - 2026-12-11
 
 ### Upgrade notes
 
@@ -83,8 +83,9 @@ Read these before upgrading.
 - **Entra ID accounts are tied to the Entra identity**, not only to the email address. Before, anyone who could put a user's email on another Entra account could sign in to that user's IRDoc account. (#204)
 - **Reports, IOC actions and live updates check the organisation** of the incident, like the rest of the API.
 - **Live update connections end** within 30 seconds when the user is deactivated or signs out everywhere.
-- Dependency updates: `react-router-dom`, `ws`, `cross-spawn`, `minimatch` and `filelock`; `anthropic` 2.19 and `openai` 3.66. The unused `python3-saml` and its `xmlsec` are removed. The frontend is built with Node 24. (#202)
+- Dependency updates: `react-router-dom`, `ws`, `cross-spawn`, `minimatch`, `glob` and `filelock`; `anthropic` 2.19 and `openai` 3.66. The unused `python3-saml` and its `xmlsec` are removed. The frontend is built with Node 24. (#202)
 - Base images are refreshed, and CI now rebuilds the OS package layer every week, so security patches no longer wait for a base image update. (#202)
+- CodeQL now also checks the GitHub Actions workflows.
 
 ## [0.2.2-alpha] - 2026-11-30
 
@@ -565,7 +566,8 @@ Read these before upgrading; most installs need no manual step.
 
 ---
 
-[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.2-alpha...main
+[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.0-alpha...main
+[0.3.0-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.2-alpha...v0.3.0-alpha
 [0.2.2-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.1-alpha...v0.2.2-alpha
 [0.2.1-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.0-alpha...v0.2.1-alpha
 [0.2.0-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.1.11-alpha...v0.2.0-alpha
