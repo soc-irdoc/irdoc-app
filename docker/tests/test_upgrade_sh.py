@@ -210,6 +210,19 @@ def test_external_database_is_not_silently_skipped(tmp_path):
     assert "alembic" not in log.read_text()
 
 
+@pytest.mark.parametrize("host", ["db", "db:5432", "irdoc-db", "irdoc-db:5432"])
+def test_bundled_database_written_out_in_an_old_env_is_snapshotted(tmp_path, host):
+    """.env files from before 0.2.0 name the bundled database by its service name."""
+    root = _install(tmp_path)
+    env = root / "docker" / ".env"
+    env.write_text(ENV + f"DATABASE_URL=postgresql+asyncpg://irp:x@{host}/irp\n", newline="\n")
+    bin_dir, log = _fake_docker(tmp_path)
+    result = _run(root, bin_dir)
+    assert result.returncode == 0, result.stderr
+    assert "pg_dump" in log.read_text()
+    assert len(_snapshots(root)) == 1
+
+
 def test_rollback_needs_confirmation(tmp_path):
     root = _install(tmp_path)
     bin_dir, log = _fake_docker(tmp_path)
