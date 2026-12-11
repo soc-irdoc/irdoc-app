@@ -33,6 +33,11 @@ jobs:
             build-mode: none
           - language: javascript-typescript
             build-mode: none
+          # The workflows themselves (script injection, permissions). GitHub's
+          # default setup scanned these once, and flags the scan as stale
+          # without it.
+          - language: actions
+            build-mode: none
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
