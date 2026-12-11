@@ -13,7 +13,7 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ### Fixed
 
-- **`upgrade.sh` refused to take a snapshot on installs with a `docker/.env` from before 0.2.0-alpha.** Those name the bundled database `db` in `DATABASE_URL`, and the script took it for an external database server. It stopped with "DATABASE_URL in docker/.env points to another database server" before changing anything.
+- **`upgrade.sh` refused to take a snapshot on installs with a `docker/.env` from before 0.2.0-alpha.** Those name the bundled database `db` in `DATABASE_URL`, and the script took it for an external database server. It stopped with "DATABASE_URL in docker/.env points to another database server" before changing anything. If this happened to you while upgrading to 0.3.0-alpha, run `git pull` to get the fixed script, then `bash upgrade.sh 0.3.0-alpha` again.
 
 ## [0.3.0-alpha] - 2026-12-11
 
