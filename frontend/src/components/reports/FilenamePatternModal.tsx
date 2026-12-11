@@ -49,7 +49,7 @@ export function FilenamePatternModal({ initial, templateName, readOnly, onSave, 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 13 }}>
         <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
           {readOnly
-            ? 'Built-in templates use the default name. Duplicate the template to choose your own.'
+            ? 'Built-in templates use the default name. Clone the template to choose your own.'
             : 'Leave empty for the default name. Characters that Windows and SharePoint don\'t allow are replaced by "-".'}
         </p>
 

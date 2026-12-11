@@ -60,7 +60,7 @@ Read these before upgrading.
   - It can't delete or close anything, change what analysts wrote, or open evidence files.
   - Users disconnect it under Settings, admins under Integrations. Every call is in the audit log.
   - Apps on the user's own computer, such as Claude Code, work without IRDoc being on the internet. Claude, ChatGPT and Copilot need IRDoc reachable over public HTTPS.
-- **Downloaded reports get a readable file name**, such as `INC-2026-0021 - Executive Summary.pdf`, instead of `report_` and a random number. Each report template can set its own name under **File name** in the template editor, with the same placeholders as SharePoint: `{incident_ref}`, `{incident_title}`, `{template_name}`, `{severity}`, `{status}`, `{date}` and `{version}`. Built-in templates use the default name; duplicate one to choose another. (#201)
+- **Downloaded reports get a readable file name**, such as `INC-2026-0021 - Executive Summary.pdf`, instead of `report_` and a random number. Each report template can set its own name under **File name** in the template editor, with the same placeholders as SharePoint: `{incident_ref}`, `{incident_title}`, `{template_name}`, `{severity}`, `{status}`, `{date}` and `{version}`. Built-in templates use the default name; clone one to choose another. (#201)
 - **Reset SSO link** in Org Settings, for a user whose Entra ID account was recreated. (#204)
 
 ### Changed
