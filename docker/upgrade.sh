@@ -173,8 +173,10 @@ complete_snapshots() { # names, oldest first; unfinished ones have no SHA256SUMS
 
 take_snapshot() {
   local version partial rc need_kb storage_kb free_kb name all old
+  # The bundled database, by its container name or, in a .env from before
+  # 0.2.0-alpha, by its compose service name "db"
   case "$(env_value DATABASE_URL)" in
-    ''|*@irdoc-db/*|*@irdoc-db:*) ;;
+    ''|*@irdoc-db/*|*@irdoc-db:*|*@db/*|*@db:*) ;;
     *) fail "DATABASE_URL in docker/.env points to another database server, which this script
 can't snapshot. Back up that database yourself, then run upgrade.sh again with --no-snapshot.
 Nothing has been changed." ;;
