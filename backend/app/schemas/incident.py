@@ -1,9 +1,10 @@
+import hashlib
 from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, computed_field
 
 from app.core.disposition import Disposition
 from app.core.incident_source import IncidentSource
@@ -67,6 +68,17 @@ class IncidentCreate(BaseModel):
     assigned_to: str | None = None
 
 
+# The Summary tab's text fields (#223)
+RichTextField = Literal["executive_summary", "notes", "lessons_learned", "actions_todo"]
+RICH_TEXT_FIELDS: tuple[str, ...] = RichTextField.__args__
+
+
+def text_version(value: str | None) -> str:
+    """Changes whenever the stored text changes. A save sends the version it
+    was based on, so it can't overwrite what someone else saved meanwhile."""
+    return hashlib.sha256((value or "").encode()).hexdigest()[:16]
+
+
 class IncidentUpdate(BaseModel):
     title: IncidentTitle | None = None
     severity: Severity | None = None
@@ -81,6 +93,8 @@ class IncidentUpdate(BaseModel):
     affected_users: int | None = None
     assigned_to: str | None = None
     metadata: dict | None = None
+    # Versions (text_versions) of the text fields this save is based on
+    base_versions: dict[RichTextField, Annotated[str, StringConstraints(max_length=64)]] | None = None
 
 
 class IncidentOut(BaseModel):
@@ -113,6 +127,11 @@ class IncidentOut(BaseModel):
     external_refs: list[ExternalRefOut] = []
 
     model_config = {"from_attributes": True}
+
+    @computed_field
+    @property
+    def text_versions(self) -> dict[str, str]:
+        return {field: text_version(getattr(self, field)) for field in RICH_TEXT_FIELDS}
 
     @classmethod
     def model_validate(cls, obj, *args, **kwargs):

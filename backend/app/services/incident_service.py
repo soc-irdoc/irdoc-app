@@ -20,26 +20,37 @@ from app.models.task import Task
 from app.models.template import IncidentTemplate
 from app.models.timeline import TimelineEntry
 from app.models.user import User
-from app.schemas.incident import IncidentCreate, IncidentStats, IncidentUpdate
+from app.schemas.incident import (
+    RICH_TEXT_FIELDS,
+    IncidentCreate,
+    IncidentStats,
+    IncidentUpdate,
+    text_version,
+)
 
+# What the Tiptap editor (StarterKit, Underline, TextStyle, Image, TaskList)
+# writes, so that saved text comes back exactly as it was typed (#223).
 _RICH_TEXT_TAGS = [
-    "p", "br", "strong", "em", "u", "s", "b", "i",
-    "h1", "h2", "h3", "ul", "ol", "li", "blockquote", "label", "input",
+    "p", "br", "strong", "em", "u", "s", "b", "i", "code", "pre", "hr", "a", "div",
+    "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "label", "input",
     "img", "span",
 ]
 _RICH_TEXT_ATTRS: dict[str, list[str]] = {
     "ul": ["data-type"],
+    "ol": ["start"],
     # data-type="taskItem" must survive alongside data-checked so Tiptap can
     # reconstruct task-list nodes when the HTML is reloaded.
     "li": ["data-type", "data-checked"],
     # Tiptap TaskItem renders checkboxes as <input type="checkbox"> - preserve
     # the type attribute so stored HTML is portable for future report rendering.
-    "input": ["type"],
+    "input": ["type", "checked"],
     "img": ["src", "alt"],
     # FontSize extension stores size as data-font-size="Npx"; CSS handles rendering.
     "span": ["data-font-size"],
+    "a": ["href", "target", "rel"],
+    "code": ["class"],
 }
-_RICH_TEXT_FIELDS = {"executive_summary", "notes", "lessons_learned", "actions_todo"}
+_RICH_TEXT_FIELDS = set(RICH_TEXT_FIELDS)
 
 _MUTABLE_FIELDS = {
     "title", "status", "disposition", "source", "severity", "assigned_to",
@@ -54,17 +65,35 @@ _IMG_DATA_URI_RE = re.compile(
 )
 
 
+_LINK_RE = re.compile(r"^(https?:|mailto:)", re.IGNORECASE)
+_LINK_REL = {"noopener", "noreferrer", "nofollow"}
+_CODE_CLASS_RE = re.compile(r"^language-[\w+#-]{1,40}$")
+
+
 def _allow_attr(tag: str, name: str, value: str) -> bool:
     if name not in _RICH_TEXT_ATTRS.get(tag, []):
         return False
     if tag == "img" and name == "src" and value.startswith("data:"):
         return bool(_IMG_DATA_URI_RE.match(value))
+    if tag == "a":
+        if name == "href":
+            return bool(_LINK_RE.match(value.strip()))
+        if name == "target":
+            return value == "_blank"
+        if name == "rel":
+            return bool(value.split()) and set(value.split()) <= _LINK_REL
+    if tag == "code":
+        return bool(_CODE_CLASS_RE.match(value))
+    if tag == "input" and name == "type":
+        return value == "checkbox"
+    if tag == "ol":
+        return value.isdigit()
     return True
 
 
 def _sanitize_html(value: str) -> str:
     return bleach.clean(value, tags=_RICH_TEXT_TAGS, attributes=_allow_attr,
-                        protocols=["http", "https", "data"], strip=True)
+                        protocols=["http", "https", "mailto", "data"], strip=True)
 
 
 def format_ref(year: int, n: int) -> str:
@@ -284,6 +313,27 @@ def _apply_sort(query, sort: str, order: str):
     return query.order_by(*keys, Incident.created_at.desc(), Incident.id)
 
 
+async def _check_text_versions(db: AsyncSession, incident: Incident, data: IncidentUpdate) -> None:
+    """Refuses a text that was edited from an older version than the stored one:
+    someone else saved meanwhile, and the user decides which version stays."""
+    fields = [f for f in (data.base_versions or {}) if getattr(data, f) is not None]
+    if not fields:
+        return
+    # Locked until the save commits, so two saves can't both pass the check
+    stored = (await db.execute(
+        select(*(getattr(Incident, f) for f in fields)).where(Incident.id == incident.id).with_for_update()
+    )).one()
+    for field, current in zip(fields, stored, strict=True):
+        if text_version(current) != data.base_versions[field]:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+                "code": "text_conflict",
+                "field": field,
+                "message": "Someone else changed this text after you opened it.",
+                "current": current or "",
+                "version": text_version(current),
+            })
+
+
 async def update_incident(
     db: AsyncSession, incident: Incident, data: IncidentUpdate
 ) -> Incident:
@@ -302,7 +352,9 @@ async def update_incident(
                 detail="_and_".join(missing) + "_required",
             )
 
-    update_data = data.model_dump(exclude_none=True)
+    await _check_text_versions(db, incident, data)
+
+    update_data = data.model_dump(exclude_none=True, exclude={"base_versions"})
     for key, value in update_data.items():
         if key == "metadata":
             incident.metadata_ = value
