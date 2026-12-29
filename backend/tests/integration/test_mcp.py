@@ -36,6 +36,7 @@ from app.models.report import Report
 from app.models.template import ReportTemplate
 from app.models.timeline import TimelineEntry
 from app.models.user import User
+from app.services import mcp_service
 
 pytestmark = pytest.mark.asyncio
 
@@ -620,12 +621,82 @@ async def test_admin_settings(client, db_session, org, analyst, monkeypatch):
     await db_session.flush()
     data = (await save(enabled=True, vendors=["claude", "local"])).json()["data"]
     assert (data["enabled"], data["vendors"], data["server_url"]) == (True, ["claude", "local"], "https://irdoc.example.com/api/mcp")
+    assert (data["connection_days"], data["allow_write"]) == (30, True)
     await db_session.refresh(org)
     assert org.settings["mfa_required"] is True
+
+    for days in (0, 91):
+        assert (await save(enabled=True, vendors=["claude"], connection_days=days)).status_code == 422
+    data = (await save(enabled=True, vendors=["claude"], connection_days=7, allow_write=False)).json()["data"]
+    assert (data["connection_days"], data["allow_write"]) == (7, False)
+    # Left out: kept as they are
+    data = (await save(enabled=True, vendors=["claude"])).json()["data"]
+    assert (data["connection_days"], data["allow_write"]) == (7, False)
 
     monkeypatch.setattr(settings, "BASE_URL", "http://irdoc.example.com")
     assert "HTTPS" in (await save(enabled=True, vendors=["claude"])).json()["detail"]
     assert (await save(enabled=False, vendors=["claude"])).status_code == 200
+
+
+async def test_connection_lifetime_follows_the_admin_setting(flow, client, db_session, org, analyst):
+    client_id = (await flow.register()).json()["client_id"]
+    await flow.token(client_id, await flow.code(client_id))
+    first = (await db_session.execute(select(McpConnection))).scalar_one()
+    # created_at is when the transaction began, a moment before
+    assert timedelta(days=30) <= first.expires_at - first.created_at < timedelta(days=30, minutes=1)
+
+    org.settings = {"mcp": {**org.settings["mcp"], "connection_days": 1}}
+    await db_session.flush()
+    location = (await flow.authorize(client_id)).headers["location"]
+    details = await client.post(
+        "/api/v1/mcp/authorize/details", json={"request": location.split("#request=")[1]}, headers=_headers(analyst),
+    )
+    assert details.json()["data"]["days"] == 1
+    await flow.token(client_id, await flow.code(client_id))
+    second = (await db_session.execute(select(McpConnection))).scalar_one()  # replaced the first one
+    assert timedelta(days=1) <= second.expires_at - second.created_at < timedelta(days=1, minutes=1)
+
+
+async def test_a_shorter_lifetime_also_shortens_existing_connections(flow, client, db_session, org, monkeypatch):
+    client_id = (await flow.register()).json()["client_id"]
+    await flow.token(client_id, await flow.code(client_id))
+    monkeypatch.setattr(settings, "BASE_URL", "https://irdoc.example.com")  # to save it switched on
+    admin = await _user(db_session, org, "admin")
+    saved = await client.put(
+        "/api/v1/admin/mcp", json={"enabled": True, "vendors": ["claude"], "connection_days": 2}, headers=_headers(admin),
+    )
+    assert saved.status_code == 200
+    connection = (await db_session.execute(select(McpConnection))).scalar_one()
+    await db_session.refresh(connection)
+    assert connection.expires_at - connection.created_at == timedelta(days=2)
+
+
+async def test_admin_can_make_assistants_read_only(web, client, db_session, org, analyst, incident):
+    async with assistant(web, client, analyst) as mcp:
+        org.settings = {"mcp": {**org.settings["mcp"], "allow_write": False}}
+        await db_session.flush()
+        # Also for a connection that was allowed to save
+        assert (await _data(mcp, "get_incident", incident="INC-2026-014"))["title"] == "Phishing wave"
+        for tool, arguments in (("save_ai_draft", {"kind": "summary"}), ("create_ai_report", {})):
+            ok, text = await _call(mcp, tool, incident="INC-2026-014", text="x", **arguments)
+            assert not ok and "admin" in text
+    await db_session.refresh(incident)
+    assert incident.ai_summary is None
+    assert [c["can_write"] for c in await mcp_service.list_connections(db_session, org.id)] == [False]
+
+
+async def test_read_only_assistants_are_not_offered_saving(flow, client, db_session, org, analyst):
+    org.settings = {"mcp": {**org.settings["mcp"], "allow_write": False}}
+    await db_session.flush()
+    client_id = (await flow.register()).json()["client_id"]
+    location = (await flow.authorize(client_id)).headers["location"]
+    details = await client.post(
+        "/api/v1/mcp/authorize/details", json={"request": location.split("#request=")[1]}, headers=_headers(analyst),
+    )
+    assert details.json()["data"]["can_write"] is False
+    await flow.token(client_id, await flow.code(client_id))  # asks for saving
+    connection = (await db_session.execute(select(McpConnection))).scalar_one()
+    assert connection.scopes == ["incidents.read"]
 
 
 async def test_too_large_requests(flow):

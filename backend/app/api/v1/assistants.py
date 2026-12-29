@@ -2,7 +2,7 @@
 AI assistants (MCP, #209).
 
 Admins:
-  GET/PUT      /admin/mcp                    - on/off and which assistants
+  GET/PUT      /admin/mcp                    - on/off, which assistants, how long, may they save
   POST/DELETE  /admin/mcp/clients            - clients for assistants that can't register themselves
   DELETE       /admin/mcp/connections/{id}   - end anyone's connection
 Every user:
@@ -35,6 +35,11 @@ VendorId = Literal["claude", "chatgpt", "copilot", "local"]
 class McpSettingsPayload(BaseModel):
     enabled: bool
     vendors: list[VendorId] = Field(max_length=10)
+    # Left out: kept as they are
+    connection_days: int | None = Field(
+        default=None, ge=mcp_service.MIN_CONNECTION_DAYS, le=mcp_service.MAX_CONNECTION_DAYS,
+    )
+    allow_write: bool | None = None
 
 
 class ManualClientPayload(BaseModel):
@@ -79,6 +84,8 @@ async def _admin_out(db: AsyncSession, org: Organization) -> dict:
     return {
         "enabled": bool(config.get("enabled")),
         "vendors": [v for v in config.get("vendors") or [] if v in VENDORS],
+        "connection_days": mcp_service.connection_days(org),
+        "allow_write": mcp_service.writes_allowed(org),
         "unavailable_reason": mcp_service.unavailable_reason(),
         "server_url": mcp_service.server_url(),
         "authorization_url": f"{issuer}/authorize",
@@ -112,8 +119,10 @@ async def update_mcp(
         if not data.vendors:
             raise HTTPException(status_code=422, detail="Choose at least one assistant")
     org = await db.get(Organization, current_user.org_id)
-    await mcp_service.save_settings(db, org, data.enabled, data.vendors)
-    await _audit(db, current_user, request, "mcp.settings_updated", str(org.id), diff=data.model_dump())
+    await mcp_service.save_settings(db, org, data.enabled, data.vendors, data.connection_days, data.allow_write)
+    await _audit(
+        db, current_user, request, "mcp.settings_updated", str(org.id), diff=data.model_dump(exclude_none=True),
+    )
     await db.commit()
     return {"data": await _admin_out(db, org), "error": None}
 
@@ -204,6 +213,7 @@ async def approval_details(
     data: ApprovalRequest, db: AsyncSession = Depends(get_db), current_user=Depends(get_current_user),
 ):
     request, client = await _read_request(db, data.request, current_user)
+    org = await db.get(Organization, client.org_id)
     return {
         "data": {
             "vendor": client.vendor,
@@ -211,8 +221,8 @@ async def approval_details(
             # Chosen by the app itself, or by an admin; only the host below is certain
             "client_name": client.name,
             "host": urlsplit(request["redirect_uri"]).hostname,
-            "can_write": oauth.may_write(request, current_user),
-            "days": oauth.CONNECTION_LIFETIME.days,
+            "can_write": oauth.may_write(request, current_user, org),
+            "days": mcp_service.connection_days(org),
         },
         "error": None,
     }

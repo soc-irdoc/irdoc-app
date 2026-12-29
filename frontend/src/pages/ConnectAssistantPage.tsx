@@ -88,7 +88,7 @@ export function ConnectAssistantPage({ isRestoring }: { isRestoring: boolean }) 
               </h1>
               <p style={textStyle}>
                 It will act as <strong style={{ color: 'var(--text-primary)' }}>{user?.full_name}</strong> ({user?.email}),
-                with your role, for {details.days} days. You can end this at any time in Settings.
+                with your role, for {details.days} {details.days === 1 ? 'day' : 'days'}. You can end this at any time in Settings.
               </p>
               <div style={{ ...textStyle, background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 16px' }}>
                 <p>It can read every incident you can see, with its timeline, IOCs, tasks and assets.</p>

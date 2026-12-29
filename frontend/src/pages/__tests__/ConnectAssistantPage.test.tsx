@@ -64,6 +64,11 @@ describe('ConnectAssistantPage', () => {
     await waitFor(() => expect(post).toHaveBeenLastCalledWith('/mcp/authorize', { request: 'abc.def', approve: false, allow_write: false }))
   })
 
+  it('says how long the connection lasts', async () => {
+    renderPage({ ...DETAILS, days: 1 })
+    expect(await screen.findByText(/for 1 day\./)).toBeInTheDocument()
+  })
+
   it('keeps the request while the user signs in', async () => {
     useAuthStore.setState({ user: null, accessToken: null })
     renderPage()

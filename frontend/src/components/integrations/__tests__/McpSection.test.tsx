@@ -30,7 +30,7 @@ describe('McpSection', () => {
     settings = {
       enabled: false, vendors: [], unavailable_reason: null, server_url: 'https://irdoc.example.com/api/mcp',
       authorization_url: 'https://irdoc.example.com/api/mcp/oauth/authorize', token_url: 'https://irdoc.example.com/api/mcp/oauth/token',
-      scopes: 'incidents.read', clients: [], connections: [],
+      scopes: 'incidents.read', clients: [], connections: [], connection_days: 30, allow_write: true,
     }
   })
 
@@ -41,7 +41,9 @@ describe('McpSection', () => {
     expect(screen.queryByLabelText('Address for the assistant')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /^Claude/ }))
     fireEvent.click(button('Save'))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ enabled: true, vendors: ['claude'] }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({
+      enabled: true, vendors: ['claude'], connection_days: 30, allow_write: true,
+    }))
   })
 
   it('says why it is not available without HTTPS', () => {
@@ -73,5 +75,24 @@ describe('McpSection', () => {
     await waitFor(() => expect(end).toHaveBeenCalledWith('c1'))
     fireEvent.click(toggle())
     expect(screen.getByRole('alert')).toHaveTextContent('Saving ends the connections')
+  })
+
+  it('sets how long a connection lasts and whether assistants may save', async () => {
+    Object.assign(settings, { enabled: true, vendors: ['claude'] })
+    render(<McpSection />)
+    fireEvent.click(button(/Configure/))
+    const days = screen.getByLabelText('Approve again after (days)') as HTMLInputElement
+    expect(days.value).toBe('30')
+    expect(button('Save')).toBeDisabled()
+    fireEvent.change(days, { target: { value: '91' } })
+    expect(button('Save')).toBeDisabled()
+    fireEvent.change(days, { target: { value: '7' } })
+    const write = screen.getByRole('checkbox', { name: /Assistants may save to IRDoc/ })
+    expect(write).toBeChecked()
+    fireEvent.click(write)
+    fireEvent.click(button('Save'))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({
+      enabled: true, vendors: ['claude'], connection_days: 7, allow_write: false,
+    }))
   })
 })
