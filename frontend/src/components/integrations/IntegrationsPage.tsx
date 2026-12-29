@@ -630,6 +630,7 @@ export function IntegrationsPage() {
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [searchParams] = useSearchParams()
   const autoExpandIdentity = searchParams.get('section') === 'identity'
+  const autoExpandLdap = searchParams.get('section') === 'ldap'
 
   if (isLoading) {
     return (
@@ -724,7 +725,7 @@ export function IntegrationsPage() {
       {(activeCategory === 'all' || activeCategory === 'sso') && (
         <>
           <IdentitySection autoExpand={autoExpandIdentity} />
-          <LdapSection />
+          <LdapSection autoExpand={autoExpandLdap} />
         </>
       )}
 

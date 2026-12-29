@@ -709,7 +709,7 @@ export function OrgSettingsPage() {
                   type="button"
                   className="btn btn-ghost btn-sm"
                   style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                  onClick={() => navigate('/admin/integrations?section=identity')}
+                  onClick={() => navigate('/admin/integrations?section=ldap')}
                 >
                   Configure LDAP →
                 </button>
