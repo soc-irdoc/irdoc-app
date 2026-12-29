@@ -111,7 +111,13 @@ jobs:
             (echo "::error::backend/requirements.lock.txt is out of sync with requirements.txt — run 'pip-compile --generate-hashes --output-file=backend/requirements.lock.txt backend/requirements.txt' and commit the result" && exit 1)
 
       - name: Security audit (pip-audit)
-        run: pip-audit --requirement backend/requirements.lock.txt --ignore-vuln GHSA-wfm5-v35h-vwf4
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Pillow's ImageMath integer
+        # divide can crash on a crafted TIFF. No fixed release exists yet and
+        # IRDoc never calls ImageMath. Drop the ignore when Pillow ships a fix.
+        run: >-
+          pip-audit --requirement backend/requirements.lock.txt
+          --ignore-vuln GHSA-wfm5-v35h-vwf4
+          --ignore-vuln CVE-2026-137940
 
       - name: Lint (ruff)
         run: cd backend && ruff check .
