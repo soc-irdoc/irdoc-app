@@ -29,6 +29,10 @@ export interface McpManualClient {
 export interface McpSettings {
   enabled: boolean
   vendors: McpVendor[]
+  /** Days until the user has to approve a connection again, 1 to 90 */
+  connection_days: number
+  /** Off: assistants may only read */
+  allow_write: boolean
   unavailable_reason: string | null
   server_url: string
   authorization_url: string
@@ -61,7 +65,7 @@ export function useMcpSettings() {
 export function useSaveMcpSettings() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (payload: { enabled: boolean; vendors: McpVendor[] }) =>
+    mutationFn: async (payload: { enabled: boolean; vendors: McpVendor[]; connection_days: number; allow_write: boolean }) =>
       (await apiClient.put<ApiResponse<McpSettings>>('/admin/mcp', payload)).data.data,
     onSuccess: (data) => qc.setQueryData(ADMIN_KEY, data),
   })

@@ -25,6 +25,7 @@ from app.models.asset import Asset
 from app.models.incident import Incident
 from app.models.ioc import IOC
 from app.models.mcp import McpClient
+from app.models.organization import Organization
 from app.models.task import Task
 from app.models.timeline import TimelineEntry
 from app.models.user import User
@@ -64,6 +65,8 @@ async def _as_user(permission: str, scope: str = mcp_service.SCOPE_READ):
             raise ToolError("Not signed in")
         if scope not in access.scopes:
             raise ToolError("The user only allowed reading. To save texts, they have to connect IRDoc again and allow it.")
+        if scope == mcp_service.SCOPE_WRITE and not mcp_service.writes_allowed(await db.get(Organization, user.org_id)):
+            raise ToolError("An IRDoc admin allows assistants only to read. Nothing was saved.")
         if not has_permission(user.role, permission):
             raise ToolError("The user's role in IRDoc does not allow this")
         try:

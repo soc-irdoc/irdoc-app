@@ -45,7 +45,6 @@ logger = logging.getLogger(__name__)
 REQUEST_LIFETIME = timedelta(minutes=15)  # time to sign in and approve
 CODE_LIFETIME = timedelta(minutes=2)
 ACCESS_LIFETIME = timedelta(hours=1)
-CONNECTION_LIFETIME = timedelta(days=30)  # then the user has to approve again
 # An assistant that lost the answer to its refresh request may repeat it
 REFRESH_GRACE = timedelta(seconds=30)
 
@@ -94,8 +93,11 @@ async def read_request(db: AsyncSession, request_token: str) -> tuple[dict, McpC
     return request, client
 
 
-def may_write(request: dict, user: User) -> bool:
-    return SCOPE_WRITE in request["scopes"] and has_permission(user.role, WRITE_PERMISSION)
+def may_write(request: dict, user: User, org: Organization | None) -> bool:
+    return (
+        SCOPE_WRITE in request["scopes"] and has_permission(user.role, WRITE_PERMISSION)
+        and mcp_service.writes_allowed(org)
+    )
 
 
 def denied_url(request: dict) -> str:
@@ -104,13 +106,15 @@ def denied_url(request: dict) -> str:
 
 async def approve(db: AsyncSession, request: dict, client: McpClient, user: User, allow_write: bool) -> str:
     """Record the user's approval. Returns the address that hands the assistant its code."""
+    org = await db.get(Organization, client.org_id)
     scopes = [SCOPE_READ]
-    if allow_write and may_write(request, user):
+    if allow_write and may_write(request, user, org):
         scopes.append(SCOPE_WRITE)
     now = datetime.now(UTC)
     connection = McpConnection(
         client_id=client.client_id, user_id=user.id, scopes=scopes, token_version=user.token_version,
-        expires_at=now + CONNECTION_LIFETIME,
+        # Then the user has to approve again
+        expires_at=now + timedelta(days=mcp_service.connection_days(org)),
     )
     db.add(connection)
     await db.flush()

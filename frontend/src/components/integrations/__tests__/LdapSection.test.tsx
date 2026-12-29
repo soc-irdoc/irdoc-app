@@ -121,4 +121,12 @@ describe('LdapSection', () => {
     expect(field('ID attribute').value).toBe('objectGUID')
     expect(field('User filter').value).toBe('(uid={username})')
   })
+
+  it('opens and scrolls into view when linked to from Org Settings', () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    render(<LdapSection autoExpand />)
+    expect(screen.getByRole('button', { expanded: true })).toHaveTextContent('Collapse')
+    expect(scrollIntoView).toHaveBeenCalled()
+  })
 })

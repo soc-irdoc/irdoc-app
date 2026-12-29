@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FaBuildingUser, FaCheck, FaChevronDown, FaChevronUp, FaXmark } from 'react-icons/fa6'
 import { ToggleSwitch } from '@/components/common/ToggleSwitch'
 import { useLDAPConfig, useTestLDAPConnection, useUpdateLDAPConfig } from '@/hooks/useAdmin'
@@ -125,13 +125,14 @@ function TestUser({ user, mappings, onMap }: {
 }
 
 /** LDAP / LDAPS sign-in (#166). */
-export function LdapSection() {
+export function LdapSection({ autoExpand = false }: { autoExpand?: boolean }) {
   const addToast = useUIStore((s) => s.addToast)
   const { data: config, isLoading } = useLDAPConfig()
   const save = useUpdateLDAPConfig()
   const test = useTestLDAPConnection()
 
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(autoExpand)
+  const sectionRef = useRef<HTMLDivElement>(null)
   const [enabled, setEnabled] = useState(false)
   const [form, setForm] = useState<Form>(EMPTY)
   const [password, setPassword] = useState('')
@@ -140,6 +141,13 @@ export function LdapSection() {
   const [result, setResult] = useState<LDAPTestResult | null>(null)
   // The settings a connection test last passed for
   const [testedFor, setTestedFor] = useState<string | null>(null)
+
+  // Org Settings links here with ?section=ldap: open the card and bring it into view
+  useEffect(() => {
+    if (!autoExpand) return
+    setExpanded(true)
+    sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }, [autoExpand])
 
   useEffect(() => {
     if (!config) return // nothing saved: keep what was typed while loading
@@ -222,7 +230,7 @@ export function LdapSection() {
     : 'Not configured'
 
   return (
-    <div style={{ marginTop: -16, marginBottom: 32 }} id="ldap-section">
+    <div ref={sectionRef} style={{ marginTop: -16, marginBottom: 32 }} id="ldap-section">
       <div style={{
         background: 'var(--bg-surface)',
         border: `1px solid ${enabled ? 'var(--accent)' : 'var(--border)'}`,

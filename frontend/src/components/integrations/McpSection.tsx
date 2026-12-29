@@ -48,6 +48,9 @@ const VENDORS: { id: McpVendor; label: string; needs: string; steps: string[] }[
   },
 ]
 
+const MIN_DAYS = 1
+const MAX_DAYS = 90
+
 const TEAMS_REDIRECT = 'https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect'
 
 function CopyField({ id, label, value, help }: { id: string; label: string; value: string; help?: string }) {
@@ -147,23 +150,32 @@ export function McpSection() {
   const [expanded, setExpanded] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [vendors, setVendors] = useState<McpVendor[]>([])
+  const [days, setDays] = useState('30')
+  const [allowWrite, setAllowWrite] = useState(true)
 
   // Only when the saved values change, not when a connection appears
-  const saved = settings ? JSON.stringify([settings.enabled, [...settings.vendors].sort()]) : null
+  const saved = settings
+    ? JSON.stringify([settings.enabled, [...settings.vendors].sort(), settings.connection_days, settings.allow_write])
+    : null
   useEffect(() => {
     if (!saved) return
-    const [savedEnabled, savedVendors] = JSON.parse(saved) as [boolean, McpVendor[]]
+    const [savedEnabled, savedVendors, savedDays, savedWrite] = JSON.parse(saved) as [boolean, McpVendor[], number, boolean]
     setEnabled(savedEnabled)
     setVendors(savedVendors)
+    setDays(String(savedDays))
+    setAllowWrite(savedWrite)
   }, [saved])
 
   if (!settings) return null
-  const changed = saved !== JSON.stringify([enabled, [...vendors].sort()])
+  const dayCount = Number(days)
+  const daysValid = Number.isInteger(dayCount) && dayCount >= MIN_DAYS && dayCount <= MAX_DAYS
+  const changed = saved !== JSON.stringify([enabled, [...vendors].sort(), dayCount, allowWrite])
+  const shortening = daysValid && dayCount < settings.connection_days && settings.connections.length > 0
   const ending = settings.enabled && (!enabled || settings.vendors.some((v) => !vendors.includes(v))) && settings.connections.length > 0
 
   async function handleSave() {
     try {
-      await save.mutateAsync({ enabled, vendors })
+      await save.mutateAsync({ enabled, vendors, connection_days: dayCount, allow_write: allowWrite })
       addToast('AI assistant settings saved', 'success')
     } catch (err) {
       addToast(getErrorMessage(err, 'Failed to save the AI assistant settings'), 'error')
@@ -222,14 +234,40 @@ export function McpSection() {
                   </span>
                 </label>
               ))}
+              <Field
+                id="mcp-connection-days"
+                label="Approve again after (days)"
+                help={`From ${MIN_DAYS} to ${MAX_DAYS} days. Then the user approves the assistant again. Independent of the sign-in session: an assistant's own access lasts at most an hour and ends with Sign out everywhere.`}
+              >
+                <input
+                  id="mcp-connection-days" type="number" className="form-input" style={{ maxWidth: 120 }}
+                  min={MIN_DAYS} max={MAX_DAYS} step={1} value={days} onChange={(e) => setDays(e.target.value)}
+                  aria-invalid={!daysValid}
+                />
+              </Field>
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+                <input type="checkbox" checked={allowWrite} onChange={(e) => setAllowWrite(e.target.checked)} style={{ marginTop: 3 }} />
+                <span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Assistants may save to IRDoc</span>
+                  <span style={{ ...hintStyle, display: 'block', marginTop: 0 }}>
+                    AI summaries, AI recommendations and AI-assisted reports, for Analysts and higher. Off: assistants can only
+                    read, also those already connected, and users are not asked.
+                  </span>
+                </span>
+              </label>
               {ending && (
                 <p role="alert" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                   Saving ends the connections of the assistants you switched off.
                 </p>
               )}
+              {shortening && (
+                <p role="alert" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  Existing connections end at most {dayCount} {dayCount === 1 ? 'day' : 'days'} after they were approved.
+                </p>
+              )}
               <button
                 type="button" className="btn btn-accent btn-sm" style={{ alignSelf: 'flex-end' }} onClick={handleSave}
-                disabled={save.isPending || !changed || (enabled && vendors.length === 0)}
+                disabled={save.isPending || !changed || !daysValid || (enabled && vendors.length === 0)}
               >
                 {save.isPending ? 'Saving…' : 'Save'}
               </button>
