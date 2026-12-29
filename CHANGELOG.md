@@ -11,9 +11,26 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+## [0.3.1-alpha] - 2026-12-29
+
+### Upgrade notes
+
+- **No database migration.** The two new AI assistant settings are stored with the other organization settings and start at today's behavior: 30 days, saving allowed.
+
+### Added
+
+- **How long an AI assistant connection lasts** is now an admin setting under Integrations → AI assistants (MCP): "Approve again after", 1 to 90 days, 30 by default. The approval page shows the actual number. Lowering it also shortens connections that already exist. It stays separate from the sign-in session settings: an assistant is used now and then, so a 60-minute idle timeout would make users approve it again almost every time. An assistant's own access still lasts at most an hour, its renewal token changes on every use, and deactivating the user or "Sign out everywhere" still ends the connection at once.
+- **"Assistants may save to IRDoc"**, an admin switch next to it, on by default. Turned off, the "allow saving" box disappears from the approval page and the saving tools are refused, also for connections that were allowed to save. Assistants can then only read.
+
 ### Fixed
 
 - **`upgrade.sh` refused to take a snapshot on installs with a `docker/.env` from before 0.2.0-alpha.** Those name the bundled database `db` in `DATABASE_URL`, and the script took it for an external database server. It stopped with "DATABASE_URL in docker/.env points to another database server" before changing anything. If this happened to you while upgrading to 0.3.0-alpha, run `git pull` to get the fixed script, then `bash upgrade.sh 0.3.0-alpha` again.
+- **"Configure LDAP" in Org Settings opened the Entra ID card** in Integrations. It now opens the LDAP directory card and scrolls to it.
+- **Known vulnerabilities in dependencies:** axios 1.23.0, es-toolkit 1.54.0 (through recharts), semver 6.3.2 / 7.8.6 and parse5 8.1.1 (through jsdom 31, used only by the tests). The next image build also picks up the Debian (libexpat1, passwd) and Alpine (busybox `ssl_client`) security updates that came out after 0.3.0-alpha was built.
+
+### Security
+
+- **Pillow CVE-2026-137940 (ImageMath) is not fixed yet:** no Pillow release has the fix. IRDoc never uses ImageMath, so the CI audit ignores it until a fix ships.
 
 ## [0.3.0-alpha] - 2026-12-11
 
@@ -570,7 +587,8 @@ Read these before upgrading; most installs need no manual step.
 
 ---
 
-[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.0-alpha...main
+[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.1-alpha...main
+[0.3.1-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.0-alpha...v0.3.1-alpha
 [0.3.0-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.2-alpha...v0.3.0-alpha
 [0.2.2-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.1-alpha...v0.2.2-alpha
 [0.2.1-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.0-alpha...v0.2.1-alpha
