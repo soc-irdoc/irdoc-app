@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useIncident, useUpdateIncident } from '@/hooks/useIncident'
+import { useIncident } from '@/hooks/useIncident'
+import { useTextAutosave, type SaveState } from '@/hooks/useTextAutosave'
 import { useTimeline } from '@/hooks/useTimeline'
 import { formatMinutes } from '@/lib/timeSpent'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
@@ -78,7 +79,6 @@ function StatCard({ title, value, color }: { title: string; value: string | numb
 const MONO_ROWS = new Set(['Reference', 'Created', 'Contained', 'Closed'])
 
 // ── Save state indicator ──────────────────────────────────────
-type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
 function SaveIndicator({ state }: { state: SaveState }) {
   if (state === 'idle') return null
@@ -121,12 +121,44 @@ function SaveIndicator({ state }: { state: SaveState }) {
   if (state === 'error') {
     return (
       <span style={{ fontSize: 11, color: 'var(--red)' }}>
-        Save failed
+        Save failed - retrying
       </span>
     )
   }
-
+  if (state === 'conflict') {
+    return <span style={{ fontSize: 11, color: 'var(--red)' }}>Not saved</span>
+  }
   return null
+}
+
+/** Plain text of saved HTML, to show the other version without rendering it */
+function plainText(html: string): string {
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim() || '(empty)'
+}
+
+const noticeStyle: React.CSSProperties = {
+  margin: '12px 16px 0',
+  padding: '10px 12px',
+  border: '1px solid var(--border)',
+  borderLeft: '3px solid var(--yellow)',
+  borderRadius: 8,
+  background: 'var(--bg-elevated)',
+  fontSize: 12,
+  color: 'var(--text-secondary)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+}
+
+function OtherVersionText({ text }: { text: string }) {
+  return (
+    <details>
+      <summary style={{ cursor: 'pointer' }}>Show their version</summary>
+      <p style={{ marginTop: 6, whiteSpace: 'pre-wrap', color: 'var(--text-primary)', maxHeight: 160, overflowY: 'auto' }}>
+        {plainText(text)}
+      </p>
+    </details>
+  )
 }
 
 // ── Rich text section card ────────────────────────────────────
@@ -139,6 +171,7 @@ interface RichTextSectionProps {
   title: React.ReactNode
   fieldKey: RichTextFieldKey
   content: string
+  version: string
   incidentId: string
   placeholder?: string
   enableTaskList?: boolean
@@ -148,47 +181,12 @@ function RichTextSection({
   title,
   fieldKey,
   content,
+  version,
   incidentId,
   placeholder,
   enableTaskList,
 }: RichTextSectionProps) {
-  const addToast = useUIStore((s) => s.addToast)
-  const updateIncident = useUpdateIncident(incidentId)
-  const [saveState, setSaveState] = useState<SaveState>('idle')
-  const timerRef = useRef<ReturnType<typeof setTimeout>>()
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout>>()
-  // Incremented on every keystroke. The in-flight save only transitions to
-  // 'saved' when the generation it was started with is still current, preventing
-  // a slow save from clearing isDirty after the user has typed more.
-  const saveGenRef = useRef(0)
-
-  useEffect(() => {
-    return () => {
-      clearTimeout(timerRef.current)
-      clearTimeout(savedTimerRef.current)
-    }
-  }, [])
-
-  const isDirty = saveState === 'dirty' || saveState === 'saving'
-
-  function handleChange(html: string) {
-    setSaveState('dirty')
-    clearTimeout(timerRef.current)
-    const gen = ++saveGenRef.current
-    timerRef.current = setTimeout(async () => {
-      setSaveState('saving')
-      try {
-        await updateIncident.mutateAsync({ [fieldKey]: html })
-        if (saveGenRef.current === gen) {
-          setSaveState('saved')
-          savedTimerRef.current = setTimeout(() => setSaveState('idle'), 3000)
-        }
-      } catch {
-        addToast('Failed to save changes', 'error')
-        if (saveGenRef.current === gen) setSaveState('error')
-      }
-    }, 2500)
-  }
+  const text = useTextAutosave({ incidentId, field: fieldKey, serverText: content, serverVersion: version })
 
   return (
     <div
@@ -210,14 +208,39 @@ function RichTextSection({
         }}
       >
         <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>{title}</h3>
-        <SaveIndicator state={saveState} />
+        <SaveIndicator state={text.state} />
       </div>
+      {text.conflict && (
+        <div role="alert" style={{ ...noticeStyle, borderLeftColor: 'var(--red)' }}>
+          <span>
+            Someone else saved this text after you opened it, so your changes were not saved. Choose which version to keep.
+          </span>
+          <OtherVersionText text={text.conflict.text} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-accent btn-sm" onClick={text.keepMine}>Keep my text</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={text.loadTheirs}>Load their version</button>
+          </div>
+        </div>
+      )}
+      {!text.conflict && text.remote && (
+        <div role="status" style={noticeStyle}>
+          <span>Someone else saved this text while you were editing. Your next save asks which version to keep.</span>
+          <OtherVersionText text={text.remote.text} />
+          <div>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={text.loadTheirs}>
+              Load their version instead
+            </button>
+          </div>
+        </div>
+      )}
       <RichTextEditor
-        content={content}
-        onChange={handleChange}
+        content={text.initialText}
+        syncContent={false}
+        onEditor={text.onEditor}
+        onChange={text.onChange}
+        onBlur={text.flush}
         placeholder={placeholder}
         enableTaskList={enableTaskList}
-        isDirty={isDirty}
       />
     </div>
   )
@@ -453,6 +476,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         title="Executive summary"
         fieldKey="executive_summary"
         content={incident.executive_summary ?? ''}
+        version={incident.text_versions['executive_summary']}
         incidentId={incidentId}
         placeholder="Write an executive summary of this incident…"
       />
@@ -462,6 +486,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         title="Notes"
         fieldKey="notes"
         content={incident.notes ?? ''}
+        version={incident.text_versions['notes']}
         incidentId={incidentId}
         placeholder="Investigation notes, observations, key findings…"
       />
@@ -471,6 +496,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         title="Lessons learned"
         fieldKey="lessons_learned"
         content={incident.lessons_learned ?? ''}
+        version={incident.text_versions['lessons_learned']}
         incidentId={incidentId}
         placeholder="What worked, what didn't, and what to improve for next time…"
       />
@@ -480,6 +506,7 @@ export function SummaryPage({ incidentId }: SummaryPageProps) {
         title="Actions to do"
         fieldKey="actions_todo"
         content={incident.actions_todo ?? ''}
+        version={incident.text_versions['actions_todo']}
         incidentId={incidentId}
         placeholder="Click ☑ Task to add a follow-up action item…"
         enableTaskList

@@ -25,6 +25,11 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 ### Fixed
 
 - **`upgrade.sh` refused to take a snapshot on installs with a `docker/.env` from before 0.2.0-alpha.** Those name the bundled database `db` in `DATABASE_URL`, and the script took it for an external database server. It stopped with "DATABASE_URL in docker/.env points to another database server" before changing anything. If this happened to you while upgrading to 0.3.0-alpha, run `git pull` to get the fixed script, then `bash upgrade.sh 0.3.0-alpha` again.
+- **The Summary text cards lost text after an autosave.** In Executive summary, Notes, Lessons learned and Actions to do, a save could reset the card: it flickered, the cursor jumped to the end, and text typed next ended up elsewhere or seemed lost. This happened with task items, ticked boxes and pasted links, which the server used to remove. Now:
+  - the card keeps what you type: your own saves never reset it;
+  - task items, ticked boxes, links (http, https, mailto), code and lines are kept;
+  - a save runs 1 second after you stop typing, and right away when you leave the card or the browser tab. Leaving the page with unsaved text asks first, and text that wasn't saved yet comes back after a reload of the tab;
+  - when two people edit the same card, the second save is not applied. That person sees the other version and chooses: keep their own text, or load the other one. Before, the last save silently replaced the other.
 - **"Configure LDAP" in Org Settings opened the Entra ID card** in Integrations. It now opens the LDAP directory card and scrolls to it.
 - **Known vulnerabilities in dependencies:** axios 1.23.0, es-toolkit 1.54.0 (through recharts), semver 6.3.2 / 7.8.6 and parse5 8.1.1 (through jsdom 31, used only by the tests). The next image build also picks up the Debian (libexpat1, passwd) and Alpine (busybox `ssl_client`) security updates that came out after 0.3.0-alpha was built.
 
