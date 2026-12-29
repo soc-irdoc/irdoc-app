@@ -423,3 +423,82 @@ async def test_list_filters_incidents_without_a_source(client, auth_headers, db_
     assert [i["id"] for i in none.json()["data"]] == [legacy]
     assert all(i["source"] == "other" for i in other.json()["data"])
     assert bad.status_code == 422
+
+
+# ─── Summary autosave (#223) ──────────────────────────────────────────────────
+
+async def _autosave_incident(client: AsyncClient, auth_headers) -> dict:
+    res = await client.post(
+        "/api/v1/incidents", json={"source": "other", "title": "Autosave", "severity": "low"}, headers=auth_headers,
+    )
+    return res.json()["data"]
+
+
+@pytest.mark.asyncio
+async def test_what_the_editor_writes_survives_a_save(client: AsyncClient, auth_headers):
+    """Tiptap's own HTML comes back unchanged, so nothing is lost on reload."""
+    inc = await _autosave_incident(client, auth_headers)
+    tasks = (
+        '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label>'
+        '<input type="checkbox" checked="checked"><span></span></label><div><p>Block IP</p></div></li></ul>'
+    )
+    summary = (
+        '<p>See <a target="_blank" rel="noopener noreferrer nofollow" href="https://example.com/ioc">the IOC</a>'
+        ' and <a target="_blank" rel="noopener noreferrer nofollow" href="mailto:soc@example.com">us</a>,'
+        ' run <code>whoami</code></p><hr><pre><code class="language-bash">ls -la</code></pre>'
+        '<h4>Detail</h4><ol start="3"><li><p>third</p></li></ol>'
+    )
+    res = await client.put(
+        f"/api/v1/incidents/{inc['id']}", json={"actions_todo": tasks, "executive_summary": summary},
+        headers=auth_headers,
+    )
+    data = res.json()["data"]
+    # bleach writes the boolean attribute short, which reads the same
+    assert data["actions_todo"] == tasks.replace('checked="checked"', "checked")
+    assert data["executive_summary"] == summary
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("href", ["javascript:alert(1)", "data:text/html;base64,PHNjcmlwdD4=", "vbscript:x", "//evil.example"])
+async def test_links_only_to_web_and_mail(client: AsyncClient, auth_headers, href):
+    inc = await _autosave_incident(client, auth_headers)
+    res = await client.put(
+        f"/api/v1/incidents/{inc['id']}",
+        json={"notes": f'<p><a href="{href}" target="_top" rel="opener" class="x">x</a></p>'}, headers=auth_headers,
+    )
+    notes = res.json()["data"]["notes"]
+    assert "href" not in notes and "_top" not in notes and "opener" not in notes and "class" not in notes
+
+
+@pytest.mark.asyncio
+async def test_a_save_based_on_an_older_version_is_refused(client: AsyncClient, auth_headers):
+    inc = await _autosave_incident(client, auth_headers)
+    url = f"/api/v1/incidents/{inc['id']}"
+    empty = inc["text_versions"]["notes"]
+    assert set(inc["text_versions"]) == {"executive_summary", "notes", "lessons_learned", "actions_todo"}
+
+    # Analyst A saves on top of the empty field
+    first = await client.put(url, json={"notes": "<p>A</p>", "base_versions": {"notes": empty}}, headers=auth_headers)
+    assert first.status_code == 200
+    a_version = first.json()["data"]["text_versions"]["notes"]
+    assert a_version != empty
+
+    # Analyst B still has the empty field open
+    stale = await client.put(url, json={"notes": "<p>B</p>", "base_versions": {"notes": empty}}, headers=auth_headers)
+    assert stale.status_code == 409
+    detail = stale.json()["detail"]
+    assert detail["code"] == "text_conflict"
+    assert (detail["field"], detail["current"], detail["version"]) == ("notes", "<p>A</p>", a_version)
+    # Nothing at all was saved, not even other fields of that request
+    assert (await client.get(url, headers=auth_headers)).json()["data"]["notes"] == "<p>A</p>"
+
+    # B keeps theirs: saves on top of A's version
+    kept = await client.put(url, json={"notes": "<p>B</p>", "base_versions": {"notes": a_version}}, headers=auth_headers)
+    assert kept.status_code == 200 and kept.json()["data"]["notes"] == "<p>B</p>"
+
+    # Other fields and saves without a base are not checked
+    other = await client.put(
+        url, json={"lessons_learned": "<p>L</p>", "base_versions": {"notes": empty}}, headers=auth_headers,
+    )
+    assert other.status_code == 200
+    assert (await client.put(url, json={"notes": "<p>C</p>"}, headers=auth_headers)).status_code == 200

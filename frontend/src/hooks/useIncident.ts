@@ -65,6 +65,8 @@ export function useUpdateIncident(id: string) {
       const res = await apiClient.put<ApiResponse<Incident>>(`/incidents/${id}`, payload)
       return res.data.data
     },
+    // A reload that started earlier must not land after this save with older data
+    onMutate: () => qc.cancelQueries({ queryKey: ['incident', id] }),
     onSuccess: (data) => {
       qc.setQueryData(['incident', id], data)
       qc.invalidateQueries({ queryKey: ['incidents'] })

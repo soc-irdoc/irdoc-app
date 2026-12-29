@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '@/stores/uiStore'
 import { useEditor, EditorContent } from '@tiptap/react'
-import { Extension } from '@tiptap/core'
+import { Extension, type Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import { TextStyle } from '@tiptap/extension-text-style'
@@ -55,9 +55,14 @@ interface RichTextEditorProps {
   placeholder?: string
   enableTaskList?: boolean
   readOnly?: boolean
-  // When true, external content syncs are skipped (prevents overwriting
-  // in-progress edits when the parent re-renders after a successful save).
-  isDirty?: boolean
+  /**
+   * true (default): the editor follows `content` whenever it changes.
+   * false: `content` is only the starting text. The parent owns what happens
+   * next, through the editor it gets from onEditor (#223).
+   */
+  syncContent?: boolean
+  onEditor?: (editor: Editor | null) => void
+  onBlur?: () => void
 }
 
 export function RichTextEditor({
@@ -66,12 +71,15 @@ export function RichTextEditor({
   placeholder = 'Start typing…',
   enableTaskList = false,
   readOnly = false,
-  isDirty = false,
+  syncContent = true,
+  onEditor,
+  onBlur,
 }: RichTextEditorProps) {
   // Force toolbar re-render on cursor/selection changes so active states update
   const [, forceUpdate] = useState({})
   const [editorHeight, setEditorHeight] = useState<number | null>(null)
-  const [hasRemoteChange, setHasRemoteChange] = useState(false)
+  const onBlurRef = useRef(onBlur)
+  onBlurRef.current = onBlur
 
   function handleResizeMouseDown(e: React.MouseEvent) {
     e.preventDefault()
@@ -105,6 +113,7 @@ export function RichTextEditor({
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML())
     },
+    onBlur: () => onBlurRef.current?.(),
     editorProps: {
       // Intercept clipboard paste and handle image blobs as base64 inline images.
       handlePaste(view, event) {
@@ -145,31 +154,18 @@ export function RichTextEditor({
     }
   }, [editor])
 
-  // Sync external content changes into the editor. Skipped while the user has
-  // unsaved edits (isDirty) to prevent a completed save from overwriting text
-  // typed since the debounce fired.
   useEffect(() => {
-    if (!editor || isDirty) return
+    onEditor?.(editor)
+    return () => onEditor?.(null)
+  }, [editor, onEditor])
+
+  // Follow changes of `content` from outside, unless the parent owns the text
+  useEffect(() => {
+    if (!editor || !syncContent) return
     if (normalizeHtml(editor.getHTML()) !== (content ?? '')) {
       editor.commands.setContent(content ?? '', { emitUpdate: false })
     }
-  }, [editor, content, isDirty])
-
-  // Detect remote changes while the user is editing
-  useEffect(() => {
-    if (!editor || !isDirty) {
-      setHasRemoteChange(false)
-      return
-    }
-    if (normalizeHtml(editor.getHTML()) !== (content ?? '')) {
-      setHasRemoteChange(true)
-    }
-  }, [content]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Reset conflict banner when the user saves (isDirty → false)
-  useEffect(() => {
-    if (!isDirty) setHasRemoteChange(false)
-  }, [isDirty])
+  }, [editor, content, syncContent])
 
   if (!editor) return null
 
@@ -211,20 +207,6 @@ export function RichTextEditor({
 
   return (
     <div className="tiptap-editor">
-      {hasRemoteChange && (
-        <div
-          style={{
-            background: 'var(--color-warning, #f59e0b)',
-            color: '#000',
-            padding: '4px 12px',
-            fontSize: '12px',
-            borderRadius: '4px',
-            marginBottom: '4px',
-          }}
-        >
-          This field was updated by another user while you were editing. Your save will overwrite their changes.
-        </div>
-      )}
       {!readOnly && (
         <div className="tiptap-toolbar">
           {enableTaskList ? (

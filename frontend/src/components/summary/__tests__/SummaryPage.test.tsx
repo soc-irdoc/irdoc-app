@@ -8,6 +8,7 @@ const incident = {
   executive_summary: '', notes: '', lessons_learned: '', actions_todo: '',
   ai_summary: null, ai_recommendations: null, attack_vector: [], affected_users: 0,
   opened_at: '2026-09-26T10:00:00Z', created_at: '2026-09-26T10:00:00Z', updated_at: '2026-09-26T10:00:00Z',
+  text_versions: { executive_summary: 'e', notes: 'e', lessons_learned: 'e', actions_todo: 'e' },
 }
 const aiState = { enabled: false, disabled: true }
 

@@ -45,6 +45,7 @@ const mockIncident: Incident = {
   updated_at: '2026-01-01T00:00:00Z',
   contained_at: null,
   closed_at: null,
+  text_versions: { executive_summary: 'e', notes: 'e', lessons_learned: 'e', actions_todo: 'e' },
   external_refs: [],
 }
 

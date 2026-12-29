@@ -38,6 +38,9 @@ export interface IncidentExternalRef {
   external_url: string | null
 }
 
+/** The Summary tab's text fields */
+export type RichTextField = 'executive_summary' | 'notes' | 'lessons_learned' | 'actions_todo'
+
 export interface Incident {
   id: string
   org_id: string
@@ -56,6 +59,8 @@ export interface Incident {
   attack_vector: string[]
   affected_users: number
   metadata: Record<string, unknown>
+  /** Changes whenever the stored text changes (#223) */
+  text_versions: Record<RichTextField, string>
   created_at: string
   updated_at: string
   contained_at: string | null
@@ -91,6 +96,8 @@ export interface UpdateIncidentPayload {
   notes?: string | null
   lessons_learned?: string | null
   actions_todo?: string | null
+  /** The text_versions this save is based on: refused (409) if the stored text changed since */
+  base_versions?: Partial<Record<RichTextField, string>>
   attack_vector?: string[]
   affected_users?: number
   assigned_to?: string | null
