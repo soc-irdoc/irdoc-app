@@ -25,6 +25,12 @@ TYPE_LABELS = {
     "evidence": "Evidence",
     "comms": "Comms",
     "note": "Note",
+    "remediation": "Remediation",
+    "recovery": "Recovery",
+    "validation": "Validation",
+    "decision": "Decision",
+    "impact": "Impact",
+    "closure": "Closure",
 }
 TYPE_COLOURS = {
     "detection": "#dc2626",
@@ -33,6 +39,12 @@ TYPE_COLOURS = {
     "evidence": "#7c3aed",
     "comms": "#059669",
     "note": "#64748b",
+    "remediation": "#ea580c",
+    "recovery": "#0d9488",
+    "validation": "#4f46e5",
+    "decision": "#db2777",
+    "impact": "#9f1239",
+    "closure": "#475569",
 }
 _FALLBACK_COLOUR = "#94a3b8"
 _FONT = "font-family=\"Helvetica, Arial, sans-serif\""

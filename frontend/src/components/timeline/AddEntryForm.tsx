@@ -9,19 +9,12 @@ import { AttachmentZone } from './AttachmentZone'
 import { Button } from '@/components/common/Button'
 import { useUIStore } from '@/stores/uiStore'
 import { formatNowDate, formatNowTime, uploadErrorMessage } from '@/lib/utils'
+import { ENTRY_TYPES } from '@/types/timeline'
 import type { EntryType } from '@/types/timeline'
 import { ASSET_TYPE_ICONS, ASSET_TYPE_LABELS, type AssetType } from '@/types/asset'
 import { FaBox, FaChevronDown, FaChevronUp, FaDesktop, FaFingerprint } from 'react-icons/fa6'
 import { Icon } from '@/components/common/Icon'
 
-const ENTRY_TYPES: { value: EntryType; label: string }[] = [
-  { value: 'detection',   label: 'Detection' },
-  { value: 'analysis',    label: 'Analysis' },
-  { value: 'containment', label: 'Containment' },
-  { value: 'evidence',    label: 'Evidence' },
-  { value: 'comms',       label: 'Comms' },
-  { value: 'note',        label: 'Note' },
-]
 
 interface AddEntryFormProps {
   incidentId: string

@@ -64,4 +64,16 @@ describe('BlockConfigPanel', () => {
     expect(screen.getByRole('checkbox', { name: 'Disposition' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Lead Analyst' })).not.toBeChecked()
   })
+
+  it('offers a Timeline filter for every entry type (#225)', () => {
+    const onChange = vi.fn()
+    render(<BlockConfigPanel block={block({ type: 'timeline' })} onChange={onChange} />)
+    const values = screen.getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+    for (const t of ['detection', 'analysis', 'containment', 'evidence', 'comms', 'note',
+      'remediation', 'recovery', 'validation', 'decision', 'impact', 'closure']) {
+      expect(values).toContain(`type=${t}`)
+    }
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'type=remediation' } })
+    expect(onChange).toHaveBeenCalledWith({ filter: 'type=remediation' })
+  })
 })

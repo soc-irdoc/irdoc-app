@@ -24,6 +24,12 @@ const DOT_STYLES: Record<string, { border: string }> = {
   evidence:    { border: 'var(--purple)' },
   comms:       { border: 'var(--green)' },
   note:        { border: 'var(--text-muted)' },
+  remediation: { border: 'var(--accent)' },
+  recovery:    { border: 'var(--teal)' },
+  validation:  { border: 'var(--indigo)' },
+  decision:    { border: 'var(--pink)' },
+  impact:      { border: 'var(--rose)' },
+  closure:     { border: 'var(--text-secondary)' },
 }
 
 const BADGE_STYLES: Record<string, { bg: string; color: string }> = {
@@ -33,6 +39,12 @@ const BADGE_STYLES: Record<string, { bg: string; color: string }> = {
   evidence:    { bg: 'var(--purple-dim)', color: 'var(--purple)' },
   comms:       { bg: 'var(--green-dim)', color: 'var(--green)' },
   note:        { bg: 'var(--bg-elevated)', color: 'var(--text-muted)' },
+  remediation: { bg: 'var(--accent-dim)', color: 'var(--accent)' },
+  recovery:    { bg: 'var(--teal-dim)',   color: 'var(--teal)' },
+  validation:  { bg: 'var(--indigo-dim)', color: 'var(--indigo)' },
+  decision:    { bg: 'var(--pink-dim)',   color: 'var(--pink)' },
+  impact:      { bg: 'var(--rose-dim)',   color: 'var(--rose)' },
+  closure:     { bg: 'var(--bg-elevated)', color: 'var(--text-secondary)' },
 }
 
 export function TimelineEntryCard({ entry, incidentId, onEditRequest }: TimelineEntryProps) {

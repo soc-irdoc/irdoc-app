@@ -18,6 +18,12 @@ const TIMELINE_FILTER_OPTIONS = [
   { value: 'type=evidence', label: 'Evidence entries only' },
   { value: 'type=comms', label: 'Communication entries only' },
   { value: 'type=note', label: 'Notes only' },
+  { value: 'type=remediation', label: 'Remediation entries only' },
+  { value: 'type=recovery', label: 'Recovery entries only' },
+  { value: 'type=validation', label: 'Validation entries only' },
+  { value: 'type=decision', label: 'Decision entries only' },
+  { value: 'type=impact', label: 'Impact entries only' },
+  { value: 'type=closure', label: 'Closure entries only' },
 ]
 
 const IOC_FILTER_OPTIONS = [

@@ -31,6 +31,12 @@ _ENTRY_TYPE_COLORS = {
     "evidence": "#8b5cf6",
     "comms": "#06b6d4",
     "note": "#6b7280",
+    "remediation": "#ea580c",
+    "recovery": "#14b8a6",
+    "validation": "#6366f1",
+    "decision": "#ec4899",
+    "impact": "#be123c",
+    "closure": "#64748b",
 }
 _EVIDENCE_COLOR = "#8b5cf6"
 _ASSET_STATUS_COLORS = {

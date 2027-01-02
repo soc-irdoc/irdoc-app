@@ -12,20 +12,13 @@ import { useUIStore } from '@/stores/uiStore'
 import apiClient from '@/lib/apiClient'
 import { uploadErrorMessage } from '@/lib/utils'
 import { ASSET_TYPE_ICONS, type Asset, type AssetType } from '@/types/asset'
+import { ENTRY_TYPES } from '@/types/timeline'
 import type { TimelineEntry, EntryType, UpdateTimelineEntryPayload, Attachment } from '@/types/timeline'
 import type { IOC } from '@/types/ioc'
 import type { IOCTimelineLink } from '@/hooks/useIOCs'
 import { FaBox, FaDesktop, FaFingerprint, FaXmark } from 'react-icons/fa6'
 import { Icon } from '@/components/common/Icon'
 
-const ENTRY_TYPES: { value: EntryType; label: string }[] = [
-  { value: 'detection', label: 'Detection' },
-  { value: 'analysis', label: 'Analysis' },
-  { value: 'containment', label: 'Containment' },
-  { value: 'evidence', label: 'Evidence' },
-  { value: 'comms', label: 'Comms' },
-  { value: 'note', label: 'Note' },
-]
 
 // Same as .field-label in global.css
 const LABEL_STYLE: React.CSSProperties = {

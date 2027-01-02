@@ -11,6 +11,29 @@ The current pre-release version is tracked in [`VERSION`](VERSION).
 
 ## [Unreleased]
 
+## [0.3.2-alpha] - 2027-01-02
+
+### Upgrade notes
+
+- **No database migration.** The new timeline entry types use the existing column, and existing entries are unchanged.
+- **API keys:** the scopes `incidents:read`, `incidents:write`, `timeline:read`, `iocs:read` and `reports:read` now give access to real endpoints. Keys that already have them can use those endpoints right away. Check your existing keys under Settings → API Keys and remove scopes a key doesn't need.
+
+### Added
+
+- **Six more timeline entry types: Remediation, Recovery, Validation, Decision, Impact and Closure**, for the later stages of an incident. Each has its own icon and colour in the timeline, the graph and the PDF report. You can pick them when you add or edit an entry, and filter by them in the timeline. In the report builder, the Timeline block can show only one of them ("Remediation entries only", ...), and the Time Spent block labels them. (#225)
+- **API-key endpoints for reading and updating incidents** under `/api/v1/external`, so a service desk or SOAR tool can follow up on the cases it created (#226):
+  - `incidents:read`: list incidents, or find one by the ticket number linked to it (`?external_ref=SDP-4421`), and read an incident by its ID or its INC- number.
+  - `incidents:write`: change title, severity, status, disposition and source; add a timeline entry, e.g. a comment from the ticket; link another ticket. Closing still needs a disposition and a source. Summaries, notes, the assignee and deleting stay with signed-in users.
+  - `timeline:read`, `iocs:read`, `reports:read`: read the timeline (with a type filter), the IOCs, the list of reports, and download a report's PDF.
+
+  A key only sees its own organization. Changes show up in open workspaces right away and appear in the audit log as "API key: <name>". A key without `incidents:read` only gets back the fields it changed.
+
+### Security
+
+- **Pillow 13.1.0** fixes CVE-2026-137940 (ImageMath divide and modulo). The CI audit no longer ignores it.
+- **Build and test tooling:** glob 15.0.21, minimatch 11.0.33, js-yaml 4.4.1 and ws 8.23.4 (through socket.io-client; browsers use their own WebSocket). None of these run in the served app.
+- **bleach GHSA-g75f-g53v-794x is not fixed yet:** no bleach release has the fix. The flaw is only in `linkify(parse_email=True)`, which IRDoc never calls, so the CI audit ignores it until a fix ships.
+
 ## [0.3.1-alpha] - 2026-12-29
 
 ### Upgrade notes
@@ -592,7 +615,8 @@ Read these before upgrading; most installs need no manual step.
 
 ---
 
-[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.1-alpha...main
+[Unreleased]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.2-alpha...main
+[0.3.2-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.1-alpha...v0.3.2-alpha
 [0.3.1-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.3.0-alpha...v0.3.1-alpha
 [0.3.0-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.2-alpha...v0.3.0-alpha
 [0.2.2-alpha]: https://github.com/soc-irdoc/irdoc-app/compare/v0.2.1-alpha...v0.2.2-alpha

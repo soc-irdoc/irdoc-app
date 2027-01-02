@@ -86,3 +86,15 @@ def test_gantt_escapes_unexpected_entry_types():
     windows = tc.activity_windows([_entry("<script>", 0), _entry("<script>", 30)])
     svg = tc.render_activity_gantt_svg(windows, [])
     assert "<script>" not in svg and "&lt;script&gt;" in svg
+
+
+def test_every_entry_type_has_a_label_and_colour():
+    """#225: the report labels and colours cover every type the API accepts."""
+    from typing import get_args
+
+    from app.schemas.timeline import EntryType
+
+    for entry_type in get_args(EntryType):
+        assert entry_type in tc.TYPE_LABELS
+        assert entry_type in tc.TYPE_COLOURS
+    assert tc.type_label("remediation") == "Remediation"
