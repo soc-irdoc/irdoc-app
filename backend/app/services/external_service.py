@@ -33,6 +33,29 @@ def _raise_ref_taken(incident_ref: str, existing: Incident | None) -> None:
     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
+async def resolve_incident(db: AsyncSession, org_id: str, id_or_ref: str) -> Incident:
+    """The org's incident by UUID or by INC- reference (#226). An unknown one
+    and another org's one are the same 404."""
+    import uuid
+
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    try:
+        uuid.UUID(id_or_ref)
+    except ValueError:
+        result = await db.execute(
+            select(Incident)
+            .options(selectinload(Incident.external_refs), selectinload(Incident.assigned_user))
+            .where(Incident.incident_ref == id_or_ref.strip().upper(), Incident.org_id == org_id)
+        )
+        incident = result.scalar_one_or_none()
+        if incident is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident not found") from None
+        return incident
+    return await incident_service.get_incident(db, id_or_ref, org_id)
+
+
 async def create_from_webhook(
     db: AsyncSession,
     org_id: str,

@@ -229,12 +229,16 @@ async def list_incidents(
     per_page: int = 50,
     sort: str = "created",
     order: str = "desc",
+    external_ref: str | None = None,
 ) -> tuple[list[Incident], int]:
     query = (
         select(Incident)
         .options(selectinload(Incident.external_refs), selectinload(Incident.assigned_user))
         .where(Incident.org_id == org_id)
     )
+    if external_ref:
+        # Exact match on a linked ticket number (API-key lookup, #226)
+        query = query.where(Incident.external_refs.any(IncidentExternalRef.external_ref == external_ref))
     if status_filter:
         query = query.where(Incident.status == status_filter)
     if severity_filter:

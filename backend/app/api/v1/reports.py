@@ -75,6 +75,12 @@ async def download_report(
     current_user=Depends(require_permission("reports.read")),
 ):
     report = await report_service.get_report(db, report_id, str(current_user.org_id))
+    return await report_file_response(db, report)
+
+
+async def report_file_response(db: AsyncSession, report: Report) -> StreamingResponse:
+    """The report's PDF, named from its template's pattern. Also used by the
+    API-key download route."""
     if report.status != "ready" or not report.storage_path:
         raise HTTPException(status_code=404, detail="Report not ready or file not found")
 

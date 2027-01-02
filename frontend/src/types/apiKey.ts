@@ -21,9 +21,9 @@ export interface CreatedAPIKeyResponse extends APIKey {
 
 export const AVAILABLE_SCOPES = [
   { value: 'incidents:create', label: 'Create incidents' },
-  { value: 'incidents:read',   label: 'Read incidents' },
-  { value: 'incidents:write',  label: 'Write incidents' },
+  { value: 'incidents:read',   label: 'Read incidents (list, find by ticket number)' },
+  { value: 'incidents:write',  label: 'Update incidents (status, severity, timeline notes, ticket links)' },
   { value: 'timeline:read',    label: 'Read timeline' },
   { value: 'iocs:read',        label: 'Read IOCs' },
-  { value: 'reports:read',     label: 'Read reports' },
+  { value: 'reports:read',     label: 'Read and download reports' },
 ]

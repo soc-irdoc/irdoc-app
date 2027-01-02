@@ -1,8 +1,13 @@
-from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.disposition import Disposition
 from app.core.incident_source import DEFAULT_EXTERNAL_SOURCE, IncidentSource
 from app.core.severity import Severity
-from app.schemas.incident import ExternalUrl
+from app.core.status import IncidentStatus
+from app.schemas.incident import ExternalUrl, IncidentTitle
+from app.schemas.timeline import EntryType
 
 # incident_ref is String(30); "INC-YYYY-" takes 9 of it.
 INCIDENT_NUMBER_MAX_DIGITS = 21
@@ -47,3 +52,25 @@ class ExternalIncidentResponse(BaseModel):
     incident_ref: str
     external_ref: str | None
     workspace_url: str
+
+
+class ExternalIncidentUpdate(BaseModel):
+    """PATCH /external/incidents/{id} (incidents:write, #226). Only these
+    fields; summaries, notes, assignee and delete stay with signed-in users."""
+    model_config = ConfigDict(extra="forbid")
+
+    title: IncidentTitle | None = None
+    severity: Severity | None = None
+    status: IncidentStatus | None = None
+    disposition: Disposition | None = None
+    source: IncidentSource | None = None
+
+
+class ExternalTimelineEntryCreate(BaseModel):
+    """POST /external/incidents/{id}/timeline (incidents:write, #226)."""
+    model_config = ConfigDict(extra="forbid")
+
+    entry_type: EntryType = "note"
+    description: str = Field(min_length=1, max_length=50_000)
+    occurred_at: datetime | None = None  # now when left out
+    source: str | None = Field(None, max_length=50)  # defaults to "api"

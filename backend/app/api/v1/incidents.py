@@ -20,7 +20,7 @@ from app.schemas.incident import (
     IncidentUpdate,
     SortOrder,
 )
-from app.services import audit_service, incident_service
+from app.services import audit_service, incident_audit, incident_service
 from app.sio import publish_ws
 
 router = APIRouter(prefix="/incidents", tags=["incidents"])
@@ -145,56 +145,20 @@ async def update_incident(
     incident = await incident_service.get_incident(db, incident_id, str(current_user.org_id))
 
     # Capture significant field values before the service modifies them
-    old_title = incident.title
-    old_status = incident.status
-    old_disposition = incident.disposition
-    old_source = incident.source
-    old_severity = incident.severity
-    old_assigned_to = incident.assigned_to
+    old = incident_audit.snapshot(incident)
 
     updated = await incident_service.update_incident(db, incident, data)
 
-    entity_label = f"{updated.incident_ref} - {updated.title}"
-    audit_kwargs = dict(
-        db=db,
+    await incident_audit.log_field_changes(
+        db, data, old,
         org_id=str(current_user.org_id),
         entity_type="incident",
         entity_id=str(updated.id),
         actor_label=current_user.email,
-        entity_label=entity_label,
+        entity_label=f"{updated.incident_ref} - {updated.title}",
         user_id=str(current_user.id),
         request=request,
     )
-
-    if data.title is not None and data.title != old_title:
-        await audit_service.log(action="incident.title_changed",
-            diff={"from": old_title, "to": data.title}, **audit_kwargs)
-
-    if data.status is not None and data.status != old_status:
-        await audit_service.log(action="incident.status_changed",
-            diff={"from": old_status, "to": data.status}, **audit_kwargs)
-
-    if data.disposition is not None and data.disposition != old_disposition:
-        await audit_service.log(action="incident.disposition_changed",
-            diff={"from": old_disposition, "to": data.disposition}, **audit_kwargs)
-
-    if data.source is not None and data.source != old_source:
-        await audit_service.log(action="incident.source_changed",
-            diff={"from": old_source, "to": data.source}, **audit_kwargs)
-
-    if data.severity is not None and data.severity != old_severity:
-        await audit_service.log(action="incident.severity_changed",
-            diff={"from": old_severity, "to": data.severity}, **audit_kwargs)
-
-    if data.assigned_to is not None and str(data.assigned_to) != str(old_assigned_to or ""):
-        from app.models.user import User
-        new_user = await db.get(User, data.assigned_to)
-        old_user = await db.get(User, old_assigned_to) if old_assigned_to else None
-        await audit_service.log(action="incident.assignee_changed",
-            diff={
-                "from": old_user.email if old_user else None,
-                "to": new_user.email if new_user else None,
-            }, **audit_kwargs)
 
     out = IncidentOut.model_validate(updated)
     await publish_ws(incident_id, "incident:updated", out.model_dump(mode="json"))
