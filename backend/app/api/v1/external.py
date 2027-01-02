@@ -47,6 +47,9 @@ from app.sio import publish_ws
 
 router = APIRouter(prefix="/external", tags=["external"])
 
+# What PATCH returns to a key without incidents:read.
+_WRITE_ONLY_FIELDS = {"id", "incident_ref", "title", "severity", "status", "disposition", "source", "updated_at"}
+
 
 def _actor(api_key) -> dict:
     """Audit fields for a change made with an API key."""
@@ -155,14 +158,18 @@ async def update_incident(
     api_key=Depends(require_scope("incidents:write")),
 ):
     """Change title, severity, status, disposition or source. Closing needs a
-    disposition and a source, the same as in the app."""
+    disposition and a source, the same as in the app. The answer holds the
+    whole incident only for a key that may also read incidents."""
+    changes = data.model_dump(exclude_none=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="No fields to change")
     org_id = str(api_key.org_id)
     found = await external_service.resolve_incident(db, org_id, incident)
     old = incident_audit.snapshot(found)
 
     from app.schemas.incident import IncidentUpdate
     updated = await incident_service.update_incident(
-        db, found, IncidentUpdate(**data.model_dump(exclude_none=True))
+        db, found, IncidentUpdate(**changes)
     )
 
     await incident_audit.log_field_changes(
@@ -177,7 +184,10 @@ async def update_incident(
     out = IncidentOut.model_validate(updated)
     await publish_ws(str(updated.id), "incident:updated", out.model_dump(mode="json"))
     await _regen_reports(db, str(updated.id), org_id)
-    return {"data": out, "error": None}
+    if "incidents:read" in (api_key.scopes or []):
+        return {"data": out, "error": None}
+    # A write-only key learns only what it wrote.
+    return {"data": out.model_dump(include=_WRITE_ONLY_FIELDS, mode="json"), "error": None}
 
 
 @router.post("/incidents/{incident}/timeline", status_code=201)

@@ -282,3 +282,25 @@ async def test_download_needs_scope_and_own_org(client, full_key, create_only_ke
     assert (await client.get(f"/api/v1/external/reports/{theirs.id}/download", headers=full_key)).status_code == 404
     assert (await client.get(f"/api/v1/external/reports/{theirs.id}/download",
                              headers=create_only_key)).status_code == 403
+
+
+async def test_patch_needs_something_to_change(client, created, full_key):
+    r = await client.patch(f"/api/v1/external/incidents/{created['incident_id']}", json={}, headers=full_key)
+    assert r.status_code == 422
+
+
+async def test_write_only_key_gets_back_only_what_it_may_write(client, created, db_session, admin_user):
+    """A key without incidents:read must not read the incident through PATCH."""
+    user, org = admin_user
+    write_only, _ = await _key(db_session, org, user, ["incidents:write"], name="Writer")
+    r = await client.patch(
+        f"/api/v1/external/incidents/{created['incident_id']}", json={"severity": "low"}, headers=write_only,
+    )
+    assert r.status_code == 200, r.text
+    data = r.json()["data"]
+    assert data["severity"] == "low"
+    assert set(data) <= {"id", "incident_ref", "title", "severity", "status", "disposition", "source", "updated_at"}
+    assert "executive_summary" not in data and "external_refs" not in data
+    # ...nor read it directly
+    assert (await client.get(f"/api/v1/external/incidents/{created['incident_id']}",
+                             headers=write_only)).status_code == 403
