@@ -15,6 +15,12 @@ const ENTRY_TYPE_COLORS: Record<string, string> = {
   analysis:    'var(--blue)',
   comms:       'var(--green)',
   note:        'var(--text-muted)',
+  remediation: 'var(--accent)',
+  recovery:    'var(--teal)',
+  validation:  'var(--indigo)',
+  decision:    'var(--pink)',
+  impact:      'var(--rose)',
+  closure:     'var(--text-secondary)',
 }
 
 // ── Base Node Layout ──────────────────────────────────────────────────────────

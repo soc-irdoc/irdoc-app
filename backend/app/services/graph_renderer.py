@@ -35,6 +35,12 @@ _ENTRY_TYPE = {
     "analysis": "#3b82f6",
     "comms": "#06b6d4",
     "note": "#94a3b8",
+    "remediation": "#ea580c",
+    "recovery": "#14b8a6",
+    "validation": "#6366f1",
+    "decision": "#ec4899",
+    "impact": "#be123c",
+    "closure": "#64748b",
 }
 _DEFAULT_COLOR = "#cbd5e1"
 

@@ -7,9 +7,15 @@ from pydantic import BaseModel, Field
 # Whole minutes, 0 to 24 hours; strict so "ten" or 2.5 are refused (#165)
 TimeSpent = Annotated[int, Field(ge=0, le=1440, strict=True)]
 
+EntryType = Literal[
+    "detection", "analysis", "containment", "evidence", "comms", "note",
+    # Later incident stages (#225)
+    "remediation", "recovery", "validation", "decision", "impact", "closure",
+]
+
 
 class TimelineEntryCreate(BaseModel):
-    entry_type: Literal["detection", "analysis", "containment", "evidence", "comms", "note"]
+    entry_type: EntryType
     occurred_at: datetime
     description: str
     source: str = "manual"
@@ -20,7 +26,7 @@ class TimelineEntryCreate(BaseModel):
 
 
 class TimelineEntryUpdate(BaseModel):
-    entry_type: Literal["detection", "analysis", "containment", "evidence", "comms", "note"] | None = None
+    entry_type: EntryType | None = None
     occurred_at: datetime | None = None
     description: str | None = None
     source: str | None = None

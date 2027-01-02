@@ -20,7 +20,7 @@ It gives your team one structured workspace to document an incident from first d
 
 **Core promise:** *Document incidents the way you actually investigate them - fast, structured, and reportable in one click.*
 
-- **Timeline-first workspace** - chronological event log across detection, analysis, containment, evidence, and comms
+- **Timeline-first workspace** - chronological event log across detection, analysis, containment, evidence, comms, remediation, recovery, validation, decisions, impact and closure
 - **IOC management** - track and auto-detect IPs, domains, hashes, emails, and URLs
 - **Evidence attachments** - drag-and-drop or paste screenshots straight into the timeline
 - **Task management** - phase-grouped tasks from incident templates

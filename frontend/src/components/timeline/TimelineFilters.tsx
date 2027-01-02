@@ -1,14 +1,10 @@
+import { ENTRY_TYPES } from '@/types/timeline'
 import type { EntryType } from '@/types/timeline'
 import { FaDownload } from 'react-icons/fa6'
 
 const FILTER_OPTIONS: Array<{ value: EntryType | 'all'; label: string }> = [
-  { value: 'all',         label: 'All' },
-  { value: 'detection',   label: 'Detection' },
-  { value: 'analysis',    label: 'Analysis' },
-  { value: 'containment', label: 'Containment' },
-  { value: 'evidence',    label: 'Evidence' },
-  { value: 'comms',       label: 'Comms' },
-  { value: 'note',        label: 'Note' },
+  { value: 'all', label: 'All' },
+  ...ENTRY_TYPES,
 ]
 
 interface TimelineFiltersProps {
